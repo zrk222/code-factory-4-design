@@ -1,0 +1,66 @@
+name: Prestige States Audit
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+jobs:
+  prestige-states:
+    name: Run the prestige states lane (branch-aware threshold)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . "beautifulsoup4==4.12.*"
+
+      - name: Run prestige states (branch-aware threshold)
+        run: |
+          # On pull_request events github.base_ref is the target branch; on push
+          # events github.ref_name is the branch pushed to.
+          BRANCH="${{ github.base_ref || github.ref_name }}"
+          if [ "$BRANCH" = "main" ] || [ "$BRANCH" = "master" ]; then
+            THRESHOLD=90
+          else
+            THRESHOLD=80
+          fi
+          echo "Branch $BRANCH -> prestige states threshold $THRESHOLD/100"
+
+          # Dogfood this repo's own surfaces. Consumers should point the same
+          # loop at their src/ and public/ UI files (HTML, JSX, TSX, Vue) -
+          # see docs/PRESTIGE_STATES.md.
+          # references/prestige-design-system.html is excluded: it is a teaching
+          # showcase that deliberately contains commodity anti-pattern examples.
+          UI_FILES=$(find references tests/fixtures -type f \( -name "*.html" -o -name "*.jsx" -o -name "*.tsx" -o -name "*.vue" \) ! -name "prestige-design-system.html" 2>/dev/null || true)
+
+          if [ -z "$UI_FILES" ]; then
+            echo "No UI files found to audit; nothing to gate."
+            exit 0
+          fi
+
+          FAILED=0
+          for file in $UI_FILES; do
+            echo "--- prestige states: $file"
+            prestige states "$file" --threshold "$THRESHOLD" --json || FAILED=1
+          done
+
+          if [ $FAILED -ne 0 ]; then
+            echo "Prestige states audit failed on one or more UI files."
+            exit 1
+          fi
+          echo "All UI files passed the prestige states lane."
