@@ -9,7 +9,7 @@ description = "The Digital Architect of Prestige — a coding-agent skill for de
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT OR Apache-2.0"
-dependencies = ["PyYAML>=6.0"]
+dependencies = ["PyYAML>=6.0", "beautifulsoup4>=4.12"]
 
 [project.urls]
 Homepage = "https://github.com/zrk222/code-factory-4-design"

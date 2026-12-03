@@ -1,0 +1,2385 @@
+<!DOCTYPE html>
+<!-- FICTIONAL DEMO SURFACES. This page is a teaching showcase for the prestige
+     states lane. The "Verified Vault Account #8492" panel and its telemetry
+     receipt are illustrative, not a real account or receipt; the displayed hash
+     is the SHA-256 of the empty string. The commodity examples are deliberate
+     anti-patterns for contrast. -->
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="carbon">
+  <title>Prestige Design — Interactive UI Component Library &amp; Template</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0353e9;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+      --radius-none: 0;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.14);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* Shared semantic tokens */
+      --positive: #198038;
+      --warning: #8a6200;
+      --focus: var(--primary);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1240px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Typography */
+    .headline-display {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      font-size: var(--display-size);
+      line-height: 1.18;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline-display strong {
+      font-weight: 600;
+    }
+
+    .section-heading {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      font-size: var(--headline-size);
+      line-height: 1.22;
+      margin: 0 0 var(--space-xs) 0;
+      color: var(--on-surface);
+    }
+    .section-heading strong {
+      font-weight: 600;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .lede {
+      color: var(--on-surface-variant);
+      max-width: 68ch;
+      margin: var(--space-sm) 0 0 0;
+    }
+
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .mono-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    .helper-text {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Hairline separation */
+    .section-block {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-lg);
+      border-top: var(--rule);
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+
+    /* Flat gray layers (Carbon) */
+    .layer {
+      background-color: var(--surface-container);
+      border-radius: var(--radius-none);
+      padding: var(--space-lg);
+    }
+    .layer .layer-nested {
+      background-color: var(--surface-container-high);
+      border-radius: var(--radius-none);
+      padding: var(--space-md);
+    }
+    .layer-white {
+      background-color: var(--background);
+      border: var(--rule);
+      border-radius: var(--radius-none);
+      padding: var(--space-lg);
+    }
+
+    /* Asymmetrical layout grids */
+    .grid-8-4 {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .grid-4-8 {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .grid-7-5 {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    /* Header & Score Workbench */
+    .top-header {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .header-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      font-size: var(--label-size);
+      font-weight: 400;
+      white-space: nowrap;
+    }
+
+    .score-tile {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      border-bottom: var(--indicator);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .score-figure-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+    }
+
+    .score-number {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(2.25rem, 1.8rem + 1.5vw, 3rem);
+      line-height: 1;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-verdict {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-xs) var(--space-sm);
+      background-color: var(--background);
+    }
+    .score-verdict.is-premium { color: var(--tertiary); }
+    .score-verdict.is-feature { color: var(--primary); }
+    .score-verdict.is-commodity { color: var(--error); }
+
+    /* Meter track */
+    .score-bar-wrap {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .score-bar-track {
+      position: relative;
+      height: 8px;
+      background-color: var(--surface-container-high);
+      overflow: hidden;
+    }
+    .score-bar-fill {
+      height: 100%;
+      background-color: var(--primary);
+      transition: width var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+    .score-bar-fill.is-premium { background-color: var(--tertiary); }
+    .score-bar-fill.is-commodity { background-color: var(--error); }
+
+    .threshold-legend {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Buttons (Carbon + Prestige Tactile Precision) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border-radius: var(--radius-none);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      line-height: 1.2;
+      cursor: pointer;
+      border: 0;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out),
+                  opacity var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .btn-compact {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      justify-content: center;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--primary);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--primary);
+      padding-inline: var(--space-md);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    .btn-danger {
+      background-color: var(--error);
+      color: var(--on-error);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background-color: var(--on-surface);
+      color: var(--background);
+    }
+
+    /* Tactile active press & focus ring (controlled by Law 2 toggle!) */
+    .prestige-tactile .btn:active:not(:disabled),
+    .btn-tactile-demo:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .btn:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    .tab-btn:focus-visible,
+    .rule-toggle:focus-within {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .no-tactile-demo:focus-visible {
+      outline: none;
+    }
+
+    .btn:disabled,
+    .btn[aria-disabled="true"] {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Rule Toggle Matrix */
+    .rule-list {
+      display: grid;
+      gap: 0;
+      border-top: var(--rule);
+    }
+    .rule-item {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: center;
+      padding: var(--space-md) 0;
+      border-bottom: var(--rule);
+    }
+    .rule-checkbox {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: 0;
+    }
+    .rule-penalty {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      white-space: nowrap;
+    }
+    .rule-penalty.is-violated {
+      color: var(--error);
+      font-weight: 600;
+    }
+
+    /* Carbon Inputs (Always-visible label above) */
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+    .field-input,
+    .field-select {
+      height: 44px;
+      width: 100%;
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--radius-none);
+      padding: 0 var(--space-md);
+      font-size: var(--body-size);
+      transition: box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .layer-white .field-input,
+    .layer-white .field-select {
+      background-color: var(--surface-container);
+    }
+    .field-select {
+      padding-right: var(--space-xl);
+    }
+    .field-input.is-error {
+      box-shadow: inset 0 -2px 0 0 var(--error);
+    }
+    .field-error-msg {
+      font-size: 0.8125rem;
+      color: var(--error);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .form-row-aligned {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    /* Visual Proof Receipt (Law 1: 50ms Halo) */
+    .proof-receipt {
+      background-color: var(--background);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .proof-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .proof-grid strong {
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+
+    /* Placeholder Slop Simulation (when RULE-002 off) */
+    .commodity-placeholder-img {
+      width: 100%;
+      height: 84px;
+      background-color: var(--surface-container-high);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      border: 1px dashed var(--outline);
+    }
+
+    /* Segmented State Tabs (Carbon) */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: var(--space-xs);
+    }
+    .tab-btn {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.875rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Deterministic Progress Bar (Law 3) */
+    .progress-panel {
+      background-color: var(--background);
+      padding: var(--space-md);
+      border-left: 3px solid var(--primary);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .progress-track {
+      height: 6px;
+      background-color: var(--surface-container-high);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background-color: var(--primary);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    /* Carbon Notifications & Service Recovery Alerts (Law 4) */
+    .notice-strip {
+      background-color: var(--background);
+      padding: var(--space-md);
+      border-left: 3px solid var(--primary);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .notice-strip.is-success { border-left-color: var(--tertiary); }
+    .notice-strip.is-error { border-left-color: var(--error); }
+    .notice-strip.is-warning { border-left-color: var(--warning); }
+
+    .notice-header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-weight: 600;
+    }
+    .notice-strip.is-success .notice-header { color: var(--tertiary); }
+    .notice-strip.is-error .notice-header { color: var(--error); }
+    .notice-strip.is-warning .notice-header { color: var(--warning); }
+    .notice-strip.is-info .notice-header { color: var(--primary); }
+
+    /* Container query wrapper for adaptive component cards */
+    .card-wrapper {
+      container-type: inline-size;
+    }
+    .dual-col-inner {
+      display: grid;
+      gap: var(--space-md);
+      grid-template-columns: minmax(0, 1fr);
+    }
+    @container (min-width: 560px) {
+      .dual-col-inner {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+    }
+
+    /* Connective Tissue / Spatial Anchor Simulator (Surface C) */
+    .app-shell-frame {
+      background-color: var(--background);
+      border: var(--rule);
+      display: grid;
+      grid-template-columns: 210px minmax(0, 1fr);
+      min-height: 290px;
+    }
+    .app-shell-frame.is-drifted {
+      grid-template-columns: minmax(0, 1fr) 210px;
+    }
+    .app-shell-frame.is-drifted .shell-nav {
+      order: 2;
+      border-right: 0;
+      border-left: var(--rule);
+    }
+    .app-shell-frame.is-drifted .shell-main {
+      order: 1;
+    }
+    .shell-nav {
+      background-color: var(--surface-container);
+      border-right: var(--rule);
+      padding: var(--space-md) 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .shell-nav-btn {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      border-left: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      text-align: left;
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .shell-nav-btn:hover {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .shell-nav-btn.is-active {
+      border-left: var(--indicator);
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+    .shell-main {
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+    .quota-badge-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+
+    /* Floating Reversibility Undo Toast (Law 3) */
+    .undo-toast {
+      position: fixed;
+      right: var(--space-lg);
+      bottom: var(--space-lg);
+      z-index: 40;
+      width: min(420px, calc(100vw - 2 * var(--space-lg)));
+      background-color: var(--on-surface);
+      color: var(--background);
+      padding: var(--space-md);
+      box-shadow: var(--shadow-2);
+      display: grid;
+      gap: var(--space-sm);
+      border-left: 3px solid var(--primary);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+    .undo-toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    .undo-toast-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .undo-progress-track {
+      height: 3px;
+      background-color: var(--on-surface-variant);
+      overflow: hidden;
+    }
+    .undo-progress-fill {
+      height: 100%;
+      background-color: var(--primary);
+      transition: width 100ms linear;
+    }
+
+    /* Code & Diagnostic Viewer */
+    .code-well {
+      background-color: var(--surface-container);
+      border-top: var(--rule);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+      overflow-x: auto;
+      white-space: pre;
+      margin: 0;
+    }
+
+    /* Table */
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    .carbon-table th {
+      background-color: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+    }
+    .carbon-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background-color: var(--surface-container);
+    }
+    .num-col {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Offline Interactive Signal Check Canvas/Grid */
+    .ping-pad {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .ping-node {
+      min-height: 44px;
+      background-color: var(--surface-container);
+      border: 0;
+      border-bottom: 2px solid var(--outline);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .ping-node.is-target {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border-bottom-color: var(--on-surface);
+    }
+    .ping-node.is-synced {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      border-bottom-color: var(--tertiary);
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .grid-8-4,
+      .grid-4-8,
+      .grid-7-5,
+      .form-row-aligned,
+      .app-shell-frame,
+      .app-shell-frame.is-drifted {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .shell-nav {
+        border-right: 0;
+        border-bottom: var(--rule);
+      }
+      .app-shell-frame.is-drifted .shell-nav {
+        order: 0;
+        border-left: 0;
+        border-bottom: var(--rule);
+      }
+      .ping-pad {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="prestige-tactile">
+  <main class="page-grid" id="app-root">
+    <!-- HEADER & LIVE AUDIT WORKBENCH -->
+    <header class="top-header">
+      <div class="header-meta-row">
+        <span class="mono-label">Prestige Design System · v2.0 Blueprint</span>
+        <span class="tag-pill">5 Laws of Prestige Design</span>
+        <span class="tag-pill">Psychology of Premium Apps</span>
+      </div>
+      <h1 class="headline-display">Prestige Design <strong>UI Component Library &amp; Template</strong></h1>
+      <p class="lede">
+        An interactive design template engineered to clear the commodity ceiling. Toggle individual psychological rules or presets below to inspect how visual proof receipts, 4-state completeness, tactile feedback, reversibility, and 1-tap service recovery transform baseline AI markup into a trust-engineered interface.
+      </p>
+    </header>
+
+    <!-- LIVE AUDIT SCORE & RULE ENGINE -->
+    <section aria-labelledby="audit-heading" class="grid-7-5">
+      <div class="layer">
+        <div class="section-head">
+          <div>
+            <p class="mono-label">Live Psychological Linter</p>
+            <h2 class="subhead" id="audit-heading">Active Prestige Rules &amp; Presets</h2>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-compact btn-primary" onclick="applyPreset('premium')">Trust-Engineered (100)</button>
+            <button type="button" class="btn btn-compact btn-secondary" onclick="applyPreset('feature')">Feature Pass (85)</button>
+            <button type="button" class="btn btn-compact btn-ghost" onclick="applyPreset('commodity')">Commodity Baseline (55)</button>
+          </div>
+        </div>
+
+        <div class="rule-list" role="group" aria-label="Prestige Design rule switches">
+          <label class="rule-item" for="rule-halo">
+            <input class="rule-checkbox" type="checkbox" id="rule-halo" checked onchange="toggleRule('halo')">
+            <div>
+              <p class="mono-label">Law 1 · 50ms Halo · RULE-002</p>
+              <strong>Proof Receipts &amp; Domain Copy</strong>
+              <p class="helper-text">Replaces Lorem Ipsum and stock placeholders with verifiable SHA-256 hashes, timestamps, and explicit fee schedules.</p>
+            </div>
+            <span class="rule-penalty" id="pen-halo">0 pts</span>
+          </label>
+
+          <label class="rule-item" for="rule-fluency">
+            <input class="rule-checkbox" type="checkbox" id="rule-fluency" checked onchange="toggleRule('fluency')">
+            <div>
+              <p class="mono-label">Law 2 · Cognitive Fluency · RULE-004</p>
+              <strong>Tactile Focus/Active Rings &amp; Spatial Anchors</strong>
+              <p class="helper-text">Enforces 2px focus-visible rings, active press scale feedback, disabled clarity, and invariant cross-screen layout coordinates.</p>
+            </div>
+            <span class="rule-penalty" id="pen-fluency">0 pts</span>
+          </label>
+
+          <label class="rule-item" for="rule-states">
+            <input class="rule-checkbox" type="checkbox" id="rule-states" checked onchange="toggleRule('states')">
+            <div>
+              <p class="mono-label">Law 3 · Trust Engineering · RULE-001</p>
+              <strong>4-State Completeness &amp; Design Theater Shield</strong>
+              <p class="helper-text">Binds actions to Idle, In-Progress (aria-busy &amp; deterministic progress), Success, and Error states to prevent silent UI hangs.</p>
+            </div>
+            <span class="rule-penalty" id="pen-states">0 pts</span>
+          </label>
+
+          <label class="rule-item" for="rule-reversibility">
+            <input class="rule-checkbox" type="checkbox" id="rule-reversibility" checked onchange="toggleRule('reversibility')">
+            <div>
+              <p class="mono-label">Law 3 · Trust Engineering · RULE-003</p>
+              <strong>Reversibility Guarantee (5-Second Undo Toast)</strong>
+              <p class="helper-text">Protects destructive actions with an inline 5-second grace period and recoverable empty state.</p>
+            </div>
+            <span class="rule-penalty" id="pen-reversibility">0 pts</span>
+          </label>
+
+          <label class="rule-item" for="rule-recovery">
+            <input class="rule-checkbox" type="checkbox" id="rule-recovery" checked onchange="toggleRule('recovery')">
+            <div>
+              <p class="mono-label">Law 4 &amp; 5 · Peak-End &amp; Horn-Effect · RULE-005</p>
+              <strong>1-Tap Service Recovery Paradox</strong>
+              <p class="helper-text">Converts dead-end failure alerts into diagnostic guidance paired with a single-tap resolution hook.</p>
+            </div>
+            <span class="rule-penalty" id="pen-recovery">0 pts</span>
+          </label>
+        </div>
+      </div>
+
+      <aside class="score-tile" aria-live="polite">
+        <div>
+          <p class="mono-label">Prestige Audit Score (prestige_audit-v2.py)</p>
+          <div class="score-figure-row">
+            <span class="score-number" id="live-score-number">100/100</span>
+            <span class="score-verdict is-premium" id="live-score-verdict">PREMIUM · 0 ISSUES</span>
+          </div>
+        </div>
+
+        <div class="score-bar-wrap">
+          <div class="score-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="score-progressbar">
+            <div class="score-bar-fill is-premium" id="score-bar-fill" style="width: 100%;"></div>
+          </div>
+          <div class="threshold-legend">
+            <span>0 Commodity</span>
+            <span>80 Feature CI</span>
+            <span>90 Main Prod</span>
+            <span>100</span>
+          </div>
+        </div>
+
+        <div class="layer-nested" id="live-ci-gate">
+          <p class="mono-label">Branch CI Gate Status</p>
+          <p class="helper-text" id="ci-gate-summary" style="color: var(--on-surface); margin-top: var(--space-xs);">
+            Passes both Feature Branch (80+) and Main Production (90+) pre-commit hooks.
+          </p>
+        </div>
+
+        <div id="live-findings-box" aria-label="Active diagnostic findings">
+          <p class="mono-label">Diagnostic Breakdown</p>
+          <p class="helper-text" id="live-findings-text" style="margin-top: var(--space-xs);">
+            All 5 Laws satisfied. Zero design theater or dead-end error states detected.
+          </p>
+        </div>
+      </aside>
+    </section>
+
+    <!-- SECTION 1: INTERACTIVE 4-STATE COMPONENT SHOWCASE -->
+    <section class="section-block" aria-labelledby="states-heading">
+      <div class="section-head">
+        <div>
+          <p class="mono-label">Section 01 · Mandatory Interactive State Contract</p>
+          <h2 class="section-heading" id="states-heading">4-State Components: <strong>Idle, In-Progress, Success &amp; 1-Tap Recovery</strong></h2>
+          <p class="lede">
+            AI prototypes routinely skip unglamorous operational states, creating design theater. Interact with the live components below or force any state directly to inspect deterministic feedback, visual proof receipts, and reversibility.
+          </p>
+        </div>
+        <div class="tab-bar" role="tablist" aria-label="Force Vault Transfer component state">
+          <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" id="state-tab-idle" onclick="setTransferState('idle')">1. Idle</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" id="state-tab-loading" onclick="setTransferState('loading')">2. In-Progress</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" id="state-tab-success" onclick="setTransferState('success')">3. Success</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" id="state-tab-error" onclick="setTransferState('error')">4. Error + Recovery</button>
+        </div>
+      </div>
+
+      <div class="grid-8-4">
+        <!-- SURFACE A: FINTECH VAULT TRANSFER -->
+        <article class="layer card-wrapper" aria-labelledby="vault-title">
+          <div style="display: grid; gap: var(--space-md);">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: var(--space-sm);">
+              <div>
+                <p class="mono-label" id="vault-eyebrow">Fintech Surface · Law 1, 3 &amp; 4</p>
+                <h3 class="subhead" id="vault-title">Verified Vault Account #8492</h3>
+              </div>
+              <span class="tag-pill" id="vault-state-tag">data-state="idle" · aria-busy="false"</span>
+            </div>
+
+            <!-- Visual Proof Receipt (Law 1) -->
+            <div id="vault-proof-area">
+              <div class="proof-receipt" data-telemetry="true">
+                <p class="mono-label">Cryptographic Telemetry Receipt</p>
+                <div class="proof-grid">
+                  <span>SHA-256: <strong id="vault-hash">e3b0c44298fc1c149afbf4c8996fb9242</strong></span>
+                  <span>FEE: <strong>0.00 GBP (SEPA INSTANT)</strong></span>
+                  <span>SYNCED: <strong id="vault-timestamp">2026-12-02T17:40:00Z</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Form Row with Always-Visible Labels & Aligned Button -->
+            <div class="form-row-aligned">
+              <div class="field-group">
+                <label class="field-label" for="transfer-amount">Transfer amount (GBP)</label>
+                <input class="field-input" type="number" id="transfer-amount" value="450" min="1" max="50000" step="10">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="transfer-ref">Counterparty reference</label>
+                <input class="field-input" type="text" id="transfer-ref" value="SEPA-TREASURY-09">
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-execute-transfer" aria-busy="false" data-state="idle" onclick="executeTransfer()">
+                <span id="btn-transfer-label">Execute Transfer</span>
+                <i data-lucide="arrow-right" width="16" height="16" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm);">
+              <label style="display: inline-flex; align-items: center; gap: var(--space-sm); cursor: pointer; font-size: 0.875rem; color: var(--on-surface-variant);">
+                <input type="checkbox" id="toggle-next-fail" style="width: 18px; height: 18px; accent-color: var(--primary);">
+                <span>Simulate HTTP 504 latency peak on next submission</span>
+              </label>
+              <button type="button" class="btn btn-compact btn-ghost" onclick="setTransferState('idle')">Reset to Idle</button>
+            </div>
+
+            <!-- Inline Validation Error -->
+            <p class="field-error-msg" id="transfer-validation-msg" hidden>
+              <i data-lucide="alert-circle" width="16" height="16" aria-hidden="true"></i>
+              <span id="transfer-validation-text"></span>
+            </p>
+
+            <!-- Dynamic State Feedback Slot -->
+            <div id="vault-dynamic-slot" aria-live="polite"></div>
+            <p class="helper-text" id="vault-balance-guidance" hidden></p>
+          </div>
+        </article>
+
+        <!-- SURFACE B: REVERSIBILITY & EMPTY STATE (Law 3: RULE-003) -->
+        <article class="layer" aria-labelledby="workspace-title">
+          <div style="display: grid; gap: var(--space-md);">
+            <div>
+              <p class="mono-label">Reversibility Guarantee · RULE-003</p>
+              <h3 class="subhead" id="workspace-title">Staging Workspace</h3>
+            </div>
+
+            <div id="workspace-active-view" style="display: grid; gap: var(--space-md);">
+              <div class="proof-receipt" id="workspace-receipt">
+                <p class="mono-label">Environment Receipt</p>
+                <div class="proof-grid">
+                  <span>CLUSTER: <strong>eu-west-2 (London)</strong></span>
+                  <span>COMMIT: <strong>9f4c2a1 · SIGNED</strong></span>
+                </div>
+              </div>
+              <p class="helper-text" id="workspace-desc">
+                Destructive operations stage a 5-second undo grace period before clearing active nodes.
+              </p>
+              <div class="btn-row">
+                <button type="button" class="btn btn-danger" id="btn-archive-workspace" data-undo="true" onclick="stageWorkspaceArchive()">
+                  <span>Archive Workspace</span>
+                  <i data-lucide="trash-2" width="16" height="16" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div id="workspace-inline-status" aria-live="polite"></div>
+            </div>
+
+            <div id="workspace-empty-view" class="notice-strip is-warning" hidden aria-live="polite">
+              <div class="notice-header">
+                <i data-lucide="inbox" width="18" height="18" aria-hidden="true"></i>
+                <span>Staging workspace archived (0 active nodes)</span>
+              </div>
+              <p class="helper-text">
+                <strong>Why it is empty:</strong> The 5-second undo window expired and nodes were safely drained to cold snapshot <code>snap-8492</code>.
+              </p>
+              <div class="btn-row">
+                <button type="button" class="btn btn-compact btn-primary" onclick="restoreWorkspace()">
+                  <span>Restore Staging Environment</span>
+                  <i data-lucide="rotate-ccw" width="16" height="16" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 2: CONNECTIVE TISSUE & CROSS-SCREEN CONSISTENCY (LAW 2 & 5) -->
+    <section class="section-block" aria-labelledby="tissue-heading">
+      <div class="section-head">
+        <div>
+          <p class="mono-label">Section 02 · Connective Tissue &amp; Macro Consistency</p>
+          <h2 class="section-heading" id="tissue-heading">Spatial Anchors &amp; <strong>Undertone Quota Synchronisation</strong></h2>
+          <p class="lede">
+            Users experience Screen 80 beside Screen 1. A 2009 University of York study found that shifting a navigation bar mid-flow more than doubled task completion time even when users barely noticed it. Test locked anchors versus spatial drift below.
+          </p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-compact btn-secondary" id="btn-spatial-drift" onclick="toggleSpatialDrift()">
+            <span id="btn-drift-label">Simulate Spatial Drift (York 2009)</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid-4-8">
+        <div class="layer" style="display: grid; gap: var(--space-md);">
+          <p class="mono-label">Cognitive Speed Benchmark</p>
+          <div>
+            <span class="mono-value" style="font-size: 2.25rem;" id="york-multiplier">1.0×</span>
+            <p class="helper-text" id="york-caption" style="margin-top: var(--space-xs);">
+              Baseline task fluency. Left navigation anchor locked at invariant coordinates across all views.
+            </p>
+          </div>
+          <div id="spatial-drift-alert" class="notice-strip is-info" aria-live="polite">
+            <div class="notice-header">
+              <i data-lucide="lock" width="16" height="16" aria-hidden="true"></i>
+              <span>Spatial Lock Active (RULE-004)</span>
+            </div>
+            <p class="helper-text">Navigation, session counters, and primary triggers remain pinned across Screens 1, 40, and 80.</p>
+          </div>
+        </div>
+
+        <div class="app-shell-frame" id="connective-shell">
+          <nav class="shell-nav" aria-label="Multi-screen journey simulator">
+            <div>
+              <p class="mono-label" style="padding: 0 var(--space-md) var(--space-sm);">Journey Views</p>
+              <button type="button" class="shell-nav-btn is-active" id="nav-screen-1" onclick="switchQuotaScreen('screen1')">
+                <span>Screen 1 · Mic Test</span>
+                <span class="mono-label">01</span>
+              </button>
+              <button type="button" class="shell-nav-btn" id="nav-screen-40" onclick="switchQuotaScreen('screen40')">
+                <span>Screen 40 · History</span>
+                <span class="mono-label">40</span>
+              </button>
+              <button type="button" class="shell-nav-btn" id="nav-screen-80" onclick="switchQuotaScreen('screen80')">
+                <span>Screen 80 · Quota Cap</span>
+                <span class="mono-label">80</span>
+              </button>
+            </div>
+            <div style="padding: 0 var(--space-md);">
+              <p class="mono-label">Anchor Coordinate</p>
+              <p class="mono-value" style="font-size: 0.8125rem; margin: var(--space-xs) 0 0;" id="anchor-coord">left: 0px · width: 210px</p>
+            </div>
+          </nav>
+
+          <div class="shell-main">
+            <!-- Synchronised Micro-Pattern Header -->
+            <div class="quota-badge-bar" id="quota-badge-bar">
+              <span class="tag-pill" id="quota-pill">2 of 2 sessions used</span>
+              <span class="mono-label" id="quota-refresh">Refreshes 01 Jan 2027 · 00:00 UTC</span>
+            </div>
+
+            <div id="shell-screen-content"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: TACTILE PRECISION & AUTO-FIXER INSPECTOR -->
+    <section class="section-block" aria-labelledby="tactile-heading">
+      <div class="section-head">
+        <div>
+          <p class="mono-label">Section 03 · Prestige Auto-Fixer &amp; Tactile Precision</p>
+          <h2 class="section-heading" id="tactile-heading">Focus Rings, <strong>Active Feedback &amp; Disabled Clarity</strong></h2>
+          <p class="lede">
+            Inspect the five automated patches applied by <code>prestige_autofix.py</code>. Use your keyboard <code>Tab</code> key or click each control to verify focus-visible contrast, active press response, and disabled affordances.
+          </p>
+        </div>
+      </div>
+
+      <div class="card-grid">
+        <div class="layer" style="display: grid; gap: var(--space-md); align-content: start;">
+          <p class="mono-label">Interactive Tactile Comparison</p>
+          <p class="helper-text">Hold down your pointer or press Space/Enter on each button to feel the difference between tactile confirmation and dead clicks.</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary btn-tactile-demo" onclick="testTactileButton(this, true)" onfocus="logFocusEvent('tactile')">
+              <span>Tactile Primary (Patched)</span>
+              <i data-lucide="check" width="16" height="16" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="btn btn-secondary no-tactile-demo" style="color: var(--on-surface-variant); box-shadow: inset 0 0 0 1px var(--outline);" onclick="testTactileButton(this, false)" onfocus="logFocusEvent('flat')">
+              <span>Flat Unpatched</span>
+            </button>
+            <button type="button" class="btn btn-primary" disabled aria-disabled="true">
+              <span>Disabled (opacity: 0.5)</span>
+            </button>
+          </div>
+          <div class="notice-strip is-info" id="tactile-telemetry" aria-live="polite">
+            <div class="notice-header">
+              <i data-lucide="activity" width="16" height="16" aria-hidden="true"></i>
+              <span>Interaction Telemetry</span>
+            </div>
+            <p class="helper-text" id="tactile-log-text">Tab or click a control above to inspect its focus ring, active transform, and ARIA attributes.</p>
+          </div>
+        </div>
+
+        <div class="layer" style="padding: 0; overflow-x: auto;">
+          <table class="carbon-table" aria-label="Prestige Auto-Fixer patch matrix">
+            <thead>
+              <tr>
+                <th>Patch</th>
+                <th>Law</th>
+                <th>Injected CSS / Attribute</th>
+                <th class="num-col">Penalty Saved</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Focus Rings</strong></td>
+                <td>Law 2</td>
+                <td><code>outline: 2px solid var(--focus); outline-offset: 2px;</code></td>
+                <td class="num-col">+10 pts</td>
+              </tr>
+              <tr>
+                <td><strong>Tactile Click</strong></td>
+                <td>Law 2</td>
+                <td><code>:active { transform: scale(0.95); }</code></td>
+                <td class="num-col">+5 pts</td>
+              </tr>
+              <tr>
+                <td><strong>Disabled State</strong></td>
+                <td>Law 3</td>
+                <td><code>opacity: 0.5; cursor: not-allowed;</code></td>
+                <td class="num-col">+5 pts</td>
+              </tr>
+              <tr>
+                <td><strong>4-State Guard</strong></td>
+                <td>Law 3</td>
+                <td><code>aria-busy="false" data-state="idle"</code></td>
+                <td class="num-col">+20 pts</td>
+              </tr>
+              <tr>
+                <td><strong>1-Tap Recovery</strong></td>
+                <td>Law 4</td>
+                <td><code>&lt;button data-action="retry"&gt;1-Tap Re-sync&lt;/button&gt;</code></td>
+                <td class="num-col">+20 pts</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: BREAK-ON-PURPOSE STRESS LAB (SERVICE RECOVERY PARADOX) -->
+    <section class="section-block" aria-labelledby="stress-heading">
+      <div class="section-head">
+        <div>
+          <p class="mono-label">Section 04 · Service Recovery Paradox (prestige challenge)</p>
+          <h2 class="section-heading" id="stress-heading">Break-on-Purpose <strong>Resilience &amp; Recovery Lab</strong></h2>
+          <p class="lede">
+            Over one-third of users abandon a product after a single bad experience, yet a 2007 review showed that well-handled failures raise trust above baseline. Trigger real-world failures below and test their 1-tap recovery hooks.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid-8-4">
+        <div class="layer" style="display: grid; gap: var(--space-md);">
+          <div class="btn-row" role="group" aria-label="Failure simulation triggers">
+            <button type="button" class="btn btn-compact btn-secondary" onclick="triggerBreakScenario('offline')">Simulate Offline Drop</button>
+            <button type="button" class="btn btn-compact btn-secondary" onclick="triggerBreakScenario('ratelimit')">Simulate HTTP 429</button>
+            <button type="button" class="btn btn-compact btn-secondary" onclick="triggerBreakScenario('decline')">Simulate Payment Decline</button>
+            <button type="button" class="btn btn-compact btn-secondary" onclick="triggerBreakScenario('empty')">Simulate Empty Query</button>
+          </div>
+
+          <div id="stress-lab-output" aria-live="polite"></div>
+        </div>
+
+        <div class="layer" style="display: grid; gap: var(--space-md); align-content: start;">
+          <p class="mono-label">Empirical Evidence &amp; Session Stats</p>
+          <div style="display: grid; gap: var(--space-sm);">
+            <div class="layer-nested">
+              <p class="mono-label">Cryptocard Case Study</p>
+              <p class="mono-value" style="font-size: 1.5rem;">+60% accounts · +79% load</p>
+              <p class="helper-text">Achieved after pairing decline alerts with explicit balance guidance and inline support hooks.</p>
+            </div>
+            <div class="layer-nested">
+              <p class="mono-label">Recoveries Completed Here</p>
+              <p class="mono-value" style="font-size: 1.5rem;" id="recovery-counter">0</p>
+              <p class="helper-text">Saved automatically to your workspace state.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: EXPORTABLE TEMPLATE & DESIGN.MD CONTRACT -->
+    <section class="section-block" aria-labelledby="template-heading">
+      <div class="section-head">
+        <div>
+          <p class="mono-label">Section 05 · Production Template &amp; Contract</p>
+          <h2 class="section-heading" id="template-heading">Reusable <strong>Component Markup &amp; DESIGN.md Contract</strong></h2>
+          <p class="lede">
+            Copy the pre-built HTML/CSS component pattern or download the live <code>DESIGN.md</code> contract reflecting your active Prestige rule toggles.
+          </p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-compact btn-primary" onclick="copyActiveTemplate()">
+            <span id="copy-btn-label">Copy Active Snippet</span>
+            <i data-lucide="copy" width="16" height="16" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="btn btn-compact btn-secondary" onclick="downloadDesignContract()">
+            <span>Download DESIGN.md</span>
+            <i data-lucide="download" width="16" height="16" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="layer" style="padding: 0;">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 0 var(--space-md); border-bottom: var(--rule);">
+          <div class="tab-bar" style="border-bottom: 0;" role="tablist" aria-label="Template inspector tabs">
+            <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" id="tpl-tab-html" onclick="selectTemplateTab('html')">Trust-Engineered Component (HTML)</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tpl-tab-yaml" onclick="selectTemplateTab('yaml')">DESIGN.md Contract (YAML)</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tpl-tab-json" onclick="selectTemplateTab('json')">Audit Report (JSON)</button>
+          </div>
+          <span class="helper-text" id="copy-status-msg" aria-live="polite"></span>
+        </div>
+        <pre class="code-well" id="template-code-output"></pre>
+      </div>
+    </section>
+
+    <footer style="border-top: var(--rule); padding-top: var(--space-md); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-md);">
+      <p class="helper-text">
+        Sources: <em>Prestige Design System &amp; Linter Blueprint</em> (zrk222/code-factory) and <em>The Psychology of Premium Apps</em> (Tim Gabe, including the 2007 Service Recovery Paradox review, 2009 University of York spatial navigation study, and 2018 churn survey).
+      </p>
+      <p class="mono-label">prestige_audit-v2.py · DESIGN.md v0.8.0</p>
+    </footer>
+  </main>
+
+  <!-- FLOATING 5-SECOND REVERSIBILITY UNDO TOAST (Law 3: RULE-003) -->
+  <div class="undo-toast" id="undo-toast" role="status" aria-live="assertive" aria-hidden="true">
+    <div class="undo-toast-row">
+      <div>
+        <p class="mono-label" style="color: var(--primary-container);">Reversibility Grace Period</p>
+        <p style="margin: var(--space-xs) 0 0; font-size: 0.9375rem;" id="undo-toast-text">Workspace scheduled for archive (5s).</p>
+      </div>
+      <button type="button" class="btn btn-compact btn-primary" onclick="undoWorkspaceArchive()">Undo</button>
+    </div>
+    <div class="undo-progress-track">
+      <div class="undo-progress-fill" id="undo-progress-fill" style="width: 100%;"></div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    const appState = {
+      rules: {
+        halo: true,
+        fluency: true,
+        states: true,
+        reversibility: true,
+        recovery: true
+      },
+      transferState: 'idle',
+      transferProgress: 0,
+      workspaceStatus: 'active',
+      quotaScreen: 'screen1',
+      micTested: false,
+      spatialDrifted: false,
+      activeBreakScenario: 'decline',
+      breakRecovered: false,
+      recoveryCount: 0,
+      templateTab: 'html',
+      offlineTargetsCleared: 0,
+      offlineTargetIndex: 2
+    };
+
+    const PENALTIES = {
+      halo: 25,
+      fluency: 10,
+      states: 20,
+      reversibility: 15,
+      recovery: 20
+    };
+
+    let transferTimer = null;
+    let undoTimer = null;
+    let undoRemainingMs = 5000;
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState({
+            rules: appState.rules,
+            transferState: appState.transferState,
+            workspaceStatus: appState.workspaceStatus,
+            quotaScreen: appState.quotaScreen,
+            spatialDrifted: appState.spatialDrifted,
+            activeBreakScenario: appState.activeBreakScenario,
+            recoveryCount: appState.recoveryCount,
+            templateTab: appState.templateTab
+          });
+        } catch (err) {
+          // Safe no-op in preview
+        }
+      }
+    }
+
+    function calculateAudit() {
+      const findings = [];
+      let penaltyTotal = 0;
+
+      if (!appState.rules.halo) {
+        penaltyTotal += PENALTIES.halo;
+        findings.push({
+          rule_id: 'RULE-002',
+          law: 'The 50ms Halo',
+          severity: 'HIGH',
+          penalty: PENALTIES.halo,
+          message: `Generic placeholder copy or unstyled asset blocks detected without cryptographic proof receipts.`
+        });
+      }
+      if (!appState.rules.states) {
+        penaltyTotal += PENALTIES.states;
+        findings.push({
+          rule_id: 'RULE-001',
+          law: 'Trust Engineering',
+          severity: 'HIGH',
+          penalty: PENALTIES.states,
+          message: `Interactive primary triggers lack explicit aria-busy and deterministic 4-state progress handling.`
+        });
+      }
+      if (!appState.rules.recovery) {
+        penaltyTotal += PENALTIES.recovery;
+        findings.push({
+          rule_id: 'RULE-005',
+          law: 'Peak-End Rule',
+          severity: 'HIGH',
+          penalty: PENALTIES.recovery,
+          message: `Dead-end error containers found without contextual 1-tap service recovery or support hooks.`
+        });
+      }
+      if (!appState.rules.reversibility) {
+        penaltyTotal += PENALTIES.reversibility;
+        findings.push({
+          rule_id: 'RULE-003',
+          law: 'Trust Engineering',
+          severity: 'MEDIUM',
+          penalty: PENALTIES.reversibility,
+          message: `Destructive actions execute without an inline undo toast or grace-period reversibility.`
+        });
+      }
+      if (!appState.rules.fluency) {
+        penaltyTotal += PENALTIES.fluency;
+        findings.push({
+          rule_id: 'RULE-004',
+          law: 'Cognitive Fluency',
+          severity: 'MEDIUM',
+          penalty: PENALTIES.fluency,
+          message: `Interactive elements missing focus-visible rings, tactile active feedback, or invariant spatial anchors.`
+        });
+      }
+
+      const score = Math.max(0, 100 - penaltyTotal);
+      let rating = 'PREMIUM';
+      if (score < 80) rating = 'COMMODITY / SUBPAR';
+      else if (score < 90) rating = 'FEATURE PASS';
+      return { score, rating, findings };
+    }
+
+    function renderAuditPanel() {
+      const audit = calculateAudit();
+      const scoreEl = document.getElementById('live-score-number');
+      const verdictEl = document.getElementById('live-score-verdict');
+      const fillEl = document.getElementById('score-bar-fill');
+      const barEl = document.getElementById('score-progressbar');
+      const ciEl = document.getElementById('ci-gate-summary');
+      const findingsEl = document.getElementById('live-findings-text');
+
+      if (scoreEl) scoreEl.textContent = `${audit.score}/100`;
+      if (barEl) barEl.setAttribute('aria-valuenow', String(audit.score));
+      if (fillEl) {
+        fillEl.style.width = `${audit.score}%`;
+        fillEl.className = `score-bar-fill ${audit.score >= 90 ? 'is-premium' : audit.score < 80 ? 'is-commodity' : ''}`;
+      }
+      if (verdictEl) {
+        verdictEl.textContent = `${audit.rating} · ${audit.findings.length} ${audit.findings.length === 1 ? 'ISSUE' : 'ISSUES'}`;
+        verdictEl.className = `score-verdict ${audit.score >= 90 ? 'is-premium' : audit.score >= 80 ? 'is-feature' : 'is-commodity'}`;
+      }
+      if (ciEl) {
+        if (audit.score >= 90) {
+          ciEl.textContent = `Passes both Feature Branch (80+) and Main Production (90+) CI thresholds.`;
+        } else if (audit.score >= 80) {
+          ciEl.textContent = `Passes Feature Branch (80+), but blocked on Main Production (requires 90+).`;
+        } else {
+          ciEl.textContent = `Blocked by pre-commit hook and GitHub Actions CI (below 80/100 threshold).`;
+        }
+      }
+      if (findingsEl) {
+        if (audit.findings.length === 0) {
+          findingsEl.textContent = `All 5 Laws satisfied. Zero design theater or dead-end error states detected.`;
+        } else {
+          findingsEl.innerHTML = audit.findings
+            .map(f => `<div style="margin-top: var(--space-xs);"><strong>${f.rule_id} (-${f.penalty} pts):</strong> ${f.message}</div>`)
+            .join('');
+        }
+      }
+
+      // Sync rule checkboxes and penalty pills
+      const keys = ['halo', 'fluency', 'states', 'reversibility', 'recovery'];
+      keys.forEach(k => {
+        const cb = document.getElementById(`rule-${k}`);
+        const pen = document.getElementById(`pen-${k}`);
+        if (cb) cb.checked = appState.rules[k];
+        if (pen) {
+          pen.textContent = appState.rules[k] ? '0 pts' : `-${PENALTIES[k]} pts`;
+          pen.className = `rule-penalty ${appState.rules[k] ? '' : 'is-violated'}`;
+        }
+      });
+
+      // Apply or remove tactile/focus class on body
+      if (appState.rules.fluency) {
+        document.body.classList.add('prestige-tactile');
+      } else {
+        document.body.classList.remove('prestige-tactile');
+      }
+    }
+
+    function applyPreset(presetId) {
+      if (presetId === 'premium') {
+        appState.rules = { halo: true, fluency: true, states: true, reversibility: true, recovery: true };
+      } else if (presetId === 'feature') {
+        appState.rules = { halo: true, fluency: true, states: true, reversibility: false, recovery: true };
+      } else if (presetId === 'commodity') {
+        appState.rules = { halo: false, fluency: true, states: true, reversibility: true, recovery: false };
+      }
+      renderAll();
+      persistState();
+    }
+
+    function toggleRule(ruleKey) {
+      const cb = document.getElementById(`rule-${ruleKey}`);
+      if (!cb) return;
+      appState.rules[ruleKey] = cb.checked;
+      renderAll();
+      persistState();
+    }
+
+    function renderVaultProof() {
+      const titleEl = document.getElementById('vault-title');
+      const proofArea = document.getElementById('vault-proof-area');
+      if (!titleEl || !proofArea) return;
+
+      if (appState.rules.halo) {
+        titleEl.textContent = `Verified Vault Account #8492`;
+        proofArea.innerHTML = `
+          <div class="proof-receipt" data-telemetry="true">
+            <p class="mono-label">Cryptographic Telemetry Receipt</p>
+            <div class="proof-grid">
+              <span>SHA-256: <strong id="vault-hash">e3b0c44298fc1c149afbf4c8996fb9242</strong></span>
+              <span>FEE: <strong>0.00 GBP (SEPA INSTANT)</strong></span>
+              <span>SYNCED: <strong id="vault-timestamp">2026-12-02T17:40:00Z</strong></span>
+            </div>
+          </div>`;
+      } else {
+        titleEl.textContent = `Sample Account Overview`;
+        proofArea.innerHTML = `
+          <div style="display: grid; gap: var(--space-sm);">
+            <p class="helper-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt.</p>
+            <div class="commodity-placeholder-img">STOCK PLACEHOLDER (150x84) · NO TELEMETRY RECEIPT</div>
+          </div>`;
+      }
+    }
+
+    function renderVaultState() {
+      const slot = document.getElementById('vault-dynamic-slot');
+      const guidanceEl = document.getElementById('vault-balance-guidance');
+      const btn = document.getElementById('btn-execute-transfer');
+      const btnLabel = document.getElementById('btn-transfer-label');
+      const tag = document.getElementById('vault-state-tag');
+      if (!slot || !btn || !btnLabel || !tag) return;
+      if (guidanceEl && appState.transferState !== 'error') {
+        guidanceEl.hidden = true;
+      }
+
+      const tabs = ['idle', 'loading', 'success', 'error'];
+      tabs.forEach(t => {
+        const el = document.getElementById(`state-tab-${t}`);
+        if (el) {
+          el.classList.toggle('is-active', appState.transferState === t);
+          el.setAttribute('aria-selected', String(appState.transferState === t));
+        }
+      });
+
+      const amountEl = document.getElementById('transfer-amount');
+      const refEl = document.getElementById('transfer-ref');
+      const amt = amountEl && amountEl.value ? Number(amountEl.value).toFixed(2) : '450.00';
+      const ref = refEl && refEl.value ? refEl.value.trim() : 'SEPA-TREASURY-09';
+
+      if (appState.transferState === 'idle') {
+        btn.disabled = false;
+        btn.setAttribute('aria-busy', 'false');
+        btn.setAttribute('data-state', 'idle');
+        btnLabel.textContent = `Execute Transfer`;
+        tag.textContent = appState.rules.states ? `data-state="idle" · aria-busy="false"` : `unmanaged state (no aria-busy)`;
+        slot.innerHTML = `
+          <div class="notice-strip is-info">
+            <div class="notice-header">
+              <i data-lucide="shield-check" width="16" height="16" aria-hidden="true"></i>
+              <span>Idle · Ready for verified execution</span>
+            </div>
+            <p class="helper-text">Submitting locks double-taps via <code>aria-busy="true"</code> and streams deterministic ledger checkpoints.</p>
+          </div>`;
+      } else if (appState.transferState === 'loading') {
+        if (appState.rules.states) {
+          btn.disabled = true;
+          btn.setAttribute('aria-busy', 'true');
+          btn.setAttribute('data-state', 'loading');
+          btnLabel.textContent = `Validating Ledger…`;
+          tag.textContent = `data-state="loading" · aria-busy="true"`;
+          const pct = appState.transferProgress || 62;
+          const phase = pct < 40 ? `Validating ledger signature…` : pct < 85 ? `Confirming cryptographic SHA-256 receipt…` : `Finalising SEPA settlement…`;
+          slot.innerHTML = `
+            <div class="progress-panel">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="mono-label">${phase}</span>
+                <span class="mono-value">${pct}%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width: ${pct}%;"></div>
+              </div>
+              <p class="helper-text">Button locked (<code>disabled:opacity-50</code>) to prevent duplicate charges.</p>
+            </div>`;
+        } else {
+          btn.disabled = false;
+          btn.removeAttribute('aria-busy');
+          btnLabel.textContent = `Submit Transaction`;
+          tag.textContent = `RULE-001 VIOLATION: Silent UI Hang`;
+          slot.innerHTML = `
+            <div class="notice-strip is-warning">
+              <div class="notice-header">
+                <i data-lucide="alert-triangle" width="16" height="16" aria-hidden="true"></i>
+                <span>Design Theater Hang (No Progress State)</span>
+              </div>
+              <p class="helper-text">Without RULE-001, the button stays clickable during latency—causing user anxiety and accidental double submissions.</p>
+            </div>`;
+        }
+      } else if (appState.transferState === 'success') {
+        btn.disabled = false;
+        btn.setAttribute('aria-busy', 'false');
+        btn.setAttribute('data-state', 'success');
+        btnLabel.textContent = `Execute Transfer`;
+        tag.textContent = `data-state="success" · aria-busy="false"`;
+        slot.innerHTML = `
+          <div class="notice-strip is-success">
+            <div class="notice-header">
+              <i data-lucide="check-circle-2" width="18" height="18" aria-hidden="true"></i>
+              <span>Transfer Verified: ${amt} GBP settled (${ref})</span>
+            </div>
+            <p class="helper-text">Receipt hash: <code>7c9a4d11f08b...31e8</code> · Cleared at <code>2026-12-02T17:42:18Z</code></p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-compact btn-secondary" onclick="setTransferState('idle')">Start Another Transfer</button>
+            </div>
+          </div>`;
+      } else if (appState.transferState === 'error') {
+        btn.disabled = false;
+        btn.setAttribute('aria-busy', 'false');
+        btn.setAttribute('data-state', 'error');
+        btnLabel.textContent = `Retry Transfer`;
+        tag.textContent = `data-state="error" · role="alert"`;
+
+        if (appState.rules.recovery) {
+          slot.innerHTML = `
+            <div class="notice-strip is-error" role="alert" data-recovery="true">
+              <div class="notice-header">
+                <i data-lucide="wifi-off" width="18" height="18" aria-hidden="true"></i>
+                <span>Network latency peak detected (HTTP 504)</span>
+              </div>
+              <p class="helper-text">
+                <strong>What happened:</strong> Upstream ledger gateway timed out before debiting your account. Zero funds left Vault #8492.
+              </p>
+              <div class="btn-row">
+                <button type="button" class="btn btn-compact btn-primary" data-action="retry" onclick="resyncTransfer()">
+                  <span>1-Tap Re-sync Connection</span>
+                  <i data-lucide="refresh-cw" width="16" height="16" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn btn-compact btn-secondary" onclick="showBalanceGuidance()">
+                  <span>Check Balance &amp; Support</span>
+                </button>
+              </div>
+            </div>`;
+        } else {
+          slot.innerHTML = `
+            <div class="notice-strip is-error" role="alert">
+              <div class="notice-header">
+                <i data-lucide="x-circle" width="18" height="18" aria-hidden="true"></i>
+                <span>Connection failed. Please try again later.</span>
+              </div>
+              <p class="helper-text">RULE-005 Violation: Dead-end error container with no explanation or 1-tap recovery action.</p>
+            </div>`;
+        }
+      }
+      refreshIcons();
+    }
+
+    function clearTimers() {
+      if (transferTimer) {
+        clearInterval(transferTimer);
+        transferTimer = null;
+      }
+    }
+
+    function setTransferState(state) {
+      clearTimers();
+      appState.transferState = state;
+      appState.transferProgress = state === 'loading' ? 62 : 0;
+      const valMsg = document.getElementById('transfer-validation-msg');
+      const amtInput = document.getElementById('transfer-amount');
+      if (valMsg) valMsg.hidden = true;
+      if (amtInput) amtInput.classList.remove('is-error');
+      renderVaultState();
+      persistState();
+    }
+
+    function executeTransfer() {
+      const amtInput = document.getElementById('transfer-amount');
+      const refInput = document.getElementById('transfer-ref');
+      const valMsg = document.getElementById('transfer-validation-msg');
+      const valText = document.getElementById('transfer-validation-text');
+      const failToggle = document.getElementById('toggle-next-fail');
+
+      const amt = amtInput ? Number(amtInput.value) : 0;
+      const ref = refInput ? refInput.value.trim() : '';
+
+      if (!amt || amt <= 0) {
+        if (amtInput) amtInput.classList.add('is-error');
+        if (valMsg && valText) {
+          valText.textContent = `Invalid amount: Enter a GBP transfer amount above 0.00 before executing.`;
+          valMsg.hidden = false;
+        }
+        return;
+      }
+      if (!ref) {
+        if (valMsg && valText) {
+          valText.textContent = `Missing counterparty reference: Provide a ledger reference so the receipt can be audited.`;
+          valMsg.hidden = false;
+        }
+        return;
+      }
+
+      if (amtInput) amtInput.classList.remove('is-error');
+      if (valMsg) valMsg.hidden = true;
+
+      if (!appState.rules.states) {
+        appState.transferState = 'loading';
+        renderVaultState();
+        return;
+      }
+
+      clearTimers();
+      appState.transferState = 'loading';
+      appState.transferProgress = 18;
+      renderVaultState();
+
+      const shouldFail = failToggle && failToggle.checked;
+      transferTimer = setInterval(() => {
+        appState.transferProgress = Math.min(100, appState.transferProgress + 24);
+        renderVaultState();
+        if (appState.transferProgress >= 100) {
+          clearTimers();
+          appState.transferState = shouldFail ? 'error' : 'success';
+          if (shouldFail && failToggle) failToggle.checked = false;
+          renderVaultState();
+          persistState();
+        }
+      }, 320);
+    }
+
+    function resyncTransfer() {
+      clearTimers();
+      appState.transferState = 'loading';
+      appState.transferProgress = 35;
+      renderVaultState();
+
+      transferTimer = setInterval(() => {
+        appState.transferProgress = Math.min(100, appState.transferProgress + 33);
+        renderVaultState();
+        if (appState.transferProgress >= 100) {
+          clearTimers();
+          appState.transferState = 'success';
+          appState.recoveryCount += 1;
+          renderStressLab();
+          renderVaultState();
+          persistState();
+        }
+      }, 240);
+    }
+
+    function showBalanceGuidance() {
+      const el = document.getElementById('vault-balance-guidance');
+      if (!el) return;
+      el.innerHTML = `Available Vault #8492 balance: <strong>4,820.00 GBP</strong> · Priority Support Ticket <code>#SUP-8492-TX</code> pre-attached with timeout trace.`;
+      el.hidden = false;
+    }
+
+    /* Surface B: Reversibility Undo Toast */
+    function renderWorkspace() {
+      const activeView = document.getElementById('workspace-active-view');
+      const emptyView = document.getElementById('workspace-empty-view');
+      const receiptEl = document.getElementById('workspace-receipt');
+      if (!activeView || !emptyView) return;
+
+      if (appState.workspaceStatus === 'empty') {
+        activeView.hidden = true;
+        emptyView.hidden = false;
+      } else {
+        activeView.hidden = false;
+        emptyView.hidden = true;
+      }
+      if (receiptEl) {
+        receiptEl.style.display = appState.rules.halo ? 'grid' : 'none';
+      }
+      refreshIcons();
+    }
+
+    function hideUndoToast() {
+      if (undoTimer) {
+        clearInterval(undoTimer);
+        undoTimer = null;
+      }
+      const toast = document.getElementById('undo-toast');
+      if (toast) {
+        toast.classList.remove('is-visible');
+        toast.setAttribute('aria-hidden', 'true');
+      }
+    }
+
+    function stageWorkspaceArchive() {
+      const inlineStatus = document.getElementById('workspace-inline-status');
+      if (!appState.rules.reversibility) {
+        appState.workspaceStatus = 'empty';
+        renderWorkspace();
+        persistState();
+        return;
+      }
+
+      if (inlineStatus) {
+        inlineStatus.innerHTML = `
+          <div class="notice-strip is-info">
+            <div class="notice-header">
+              <i data-lucide="clock" width="16" height="16" aria-hidden="true"></i>
+              <span>Archive staged · Undo available for 5 seconds</span>
+            </div>
+          </div>`;
+        refreshIcons();
+      }
+
+      const toast = document.getElementById('undo-toast');
+      const toastText = document.getElementById('undo-toast-text');
+      const fill = document.getElementById('undo-progress-fill');
+      if (!toast || !toastText || !fill) return;
+
+      if (undoTimer) clearInterval(undoTimer);
+      undoRemainingMs = 5000;
+      toast.classList.add('is-visible');
+      toast.setAttribute('aria-hidden', 'false');
+      toastText.textContent = `Workspace scheduled for archive (5s).`;
+      fill.style.width = `100%`;
+
+      undoTimer = setInterval(() => {
+        undoRemainingMs -= 100;
+        const secs = Math.max(1, Math.ceil(undoRemainingMs / 1000));
+        toastText.textContent = `Workspace scheduled for archive (${secs}s).`;
+        fill.style.width = `${Math.max(0, (undoRemainingMs / 5000) * 100)}%`;
+
+        if (undoRemainingMs <= 0) {
+          hideUndoToast();
+          appState.workspaceStatus = 'empty';
+          if (inlineStatus) inlineStatus.innerHTML = '';
+          renderWorkspace();
+          persistState();
+        }
+      }, 100);
+    }
+
+    function undoWorkspaceArchive() {
+      hideUndoToast();
+      appState.workspaceStatus = 'active';
+      renderWorkspace();
+      const inlineStatus = document.getElementById('workspace-inline-status');
+      if (inlineStatus) {
+        inlineStatus.innerHTML = `
+          <div class="notice-strip is-success">
+            <div class="notice-header">
+              <i data-lucide="check-circle-2" width="16" height="16" aria-hidden="true"></i>
+              <span>Archive cancelled · Staging workspace preserved</span>
+            </div>
+          </div>`;
+        refreshIcons();
+      }
+      persistState();
+    }
+
+    function restoreWorkspace() {
+      appState.workspaceStatus = 'active';
+      const inlineStatus = document.getElementById('workspace-inline-status');
+      if (inlineStatus) {
+        inlineStatus.innerHTML = `
+          <div class="notice-strip is-success">
+            <div class="notice-header">
+              <i data-lucide="rotate-ccw" width="16" height="16" aria-hidden="true"></i>
+              <span>Environment restored from snapshot snap-8492</span>
+            </div>
+          </div>`;
+      }
+      renderWorkspace();
+      persistState();
+    }
+
+    /* Surface C: Connective Tissue & Undertone Quota */
+    function renderConnectiveShell() {
+      const shell = document.getElementById('connective-shell');
+      const driftBtnLabel = document.getElementById('btn-drift-label');
+      const multEl = document.getElementById('york-multiplier');
+      const capEl = document.getElementById('york-caption');
+      const alertEl = document.getElementById('spatial-drift-alert');
+      const coordEl = document.getElementById('anchor-coord');
+      const quotaPill = document.getElementById('quota-pill');
+      const quotaRefresh = document.getElementById('quota-refresh');
+      const contentEl = document.getElementById('shell-screen-content');
+
+      if (!shell || !contentEl) return;
+
+      const drifted = appState.spatialDrifted || !appState.rules.fluency;
+      shell.classList.toggle('is-drifted', drifted);
+      if (driftBtnLabel) {
+        driftBtnLabel.textContent = appState.spatialDrifted ? `Restore Locked Anchor` : `Simulate Spatial Drift (York 2009)`;
+      }
+      if (multEl) multEl.textContent = drifted ? `2.1×` : `1.0×`;
+      if (capEl) {
+        capEl.textContent = drifted
+          ? `Task time more than doubled after shifting the navigation anchor mid-flow, matching the 2009 University of York study.`
+          : `Baseline task fluency. Left navigation anchor locked at invariant coordinates across all views.`;
+      }
+      if (coordEl) {
+        coordEl.textContent = drifted ? `right: 0px (DRIFTED)` : `left: 0px · width: 210px`;
+      }
+      if (alertEl) {
+        alertEl.className = `notice-strip ${drifted ? 'is-error' : 'is-info'}`;
+        alertEl.innerHTML = drifted
+          ? `<div class="notice-header"><i data-lucide="alert-octagon" width="16" height="16" aria-hidden="true"></i><span>Spatial Drift Violation (RULE-004)</span></div><p class="helper-text">Navigation moved from left to right mid-journey, inducing subconscious cognitive friction.</p>`
+          : `<div class="notice-header"><i data-lucide="lock" width="16" height="16" aria-hidden="true"></i><span>Spatial Lock Active (RULE-004)</span></div><p class="helper-text">Navigation, session counters, and primary triggers remain pinned across Screens 1, 40, and 80.</p>`;
+      }
+
+      if (quotaPill && quotaRefresh) {
+        if (appState.rules.halo) {
+          quotaPill.textContent = `2 of 2 sessions used`;
+          quotaRefresh.textContent = `Refreshes 01 Jan 2027 · 00:00 UTC`;
+        } else {
+          quotaPill.textContent = `Quota limit`;
+          quotaRefresh.textContent = `No refresh date shown`;
+        }
+      }
+
+      ['screen1', 'screen40', 'screen80'].forEach(id => {
+        const navBtn = document.getElementById(`nav-${id.replace('screen', 'screen-')}`);
+        if (navBtn) navBtn.classList.toggle('is-active', appState.quotaScreen === id);
+      });
+
+      if (appState.quotaScreen === 'screen1') {
+        contentEl.innerHTML = `
+          <div>
+            <p class="mono-label">Screen 1 · Undertone Mic Check</p>
+            <h4 class="subhead" style="margin-top: var(--space-xs);">Calibration Capture (1.8s sample)</h4>
+          </div>
+          <p class="helper-text">In the original app, short mic tests failed silently with nothing to show. Click below to test how Prestige handles short captures.</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-compact btn-primary" onclick="runMicCheck()">Run 2-Second Mic Check</button>
+          </div>
+          <div id="mic-check-result">${renderMicOutcome()}</div>`;
+      } else if (appState.quotaScreen === 'screen40') {
+        contentEl.innerHTML = `
+          <div>
+            <p class="mono-label">Screen 40 · Session Ledger</p>
+            <h4 class="subhead" style="margin-top: var(--space-xs);">Consistent Pattern Structure</h4>
+          </div>
+          <p class="helper-text">Notice the exact same <code>2 of 2 sessions used</code> badge and refresh timestamp remain anchored at the top of Screen 40.</p>
+          <div class="proof-receipt">
+            <p class="mono-label">Recorded Sessions</p>
+            <div class="proof-grid">
+              <span>#01: <strong>04m 12s · Verified</strong></span>
+              <span>#02: <strong>06m 48s · Verified</strong></span>
+            </div>
+          </div>`;
+      } else {
+        contentEl.innerHTML = `
+          <div>
+            <p class="mono-label">Screen 80 · Quota Limit Reached</p>
+            <h4 class="subhead" style="margin-top: var(--space-xs);">Unified Renewal Notice</h4>
+          </div>
+          <div class="notice-strip ${appState.rules.halo ? 'is-info' : 'is-warning'}">
+            <div class="notice-header">
+              <i data-lucide="calendar" width="16" height="16" aria-hidden="true"></i>
+              <span>${appState.rules.halo ? 'You have used both sessions this month (2 of 2)' : 'You have used all your sessions'}</span>
+            </div>
+            <p class="helper-text">
+              ${appState.rules.halo
+                ? 'Your monthly allowance refreshes automatically on 01 Jan 2027. Existing transcripts remain downloadable anytime.'
+                : 'Generic dead-end message with no session count and no refresh date.'}
+            </p>
+          </div>`;
+      }
+      refreshIcons();
+    }
+
+    function renderMicOutcome() {
+      if (!appState.micTested) return '';
+      if (appState.rules.states && appState.rules.halo) {
+        return `
+          <div class="notice-strip is-success">
+            <div class="notice-header">
+              <i data-lucide="mic" width="16" height="16" aria-hidden="true"></i>
+              <span>Sample Verified (-14.2 LUFS · Signal Clear)</span>
+            </div>
+            <p class="helper-text">Too brief for a full coaching session, so your quota was not charged. Noise floor measured at -58 dB.</p>
+          </div>`;
+      }
+      return `
+        <div class="notice-strip is-error">
+          <div class="notice-header">
+            <i data-lucide="alert-circle" width="16" height="16" aria-hidden="true"></i>
+            <span>Recording too short to count as a session.</span>
+          </div>
+          <p class="helper-text">"I was expecting anything instead of nothing" — users abandon here when given no diagnostic feedback.</p>
+        </div>`;
+    }
+
+    function runMicCheck() {
+      appState.micTested = true;
+      renderConnectiveShell();
+    }
+
+    function switchQuotaScreen(screenId) {
+      appState.quotaScreen = screenId;
+      renderConnectiveShell();
+      persistState();
+    }
+
+    function toggleSpatialDrift() {
+      appState.spatialDrifted = !appState.spatialDrifted;
+      renderConnectiveShell();
+      persistState();
+    }
+
+    /* Section 3: Tactile Logger */
+    function logFocusEvent(kind) {
+      const el = document.getElementById('tactile-log-text');
+      if (!el) return;
+      if (kind === 'tactile') {
+        el.textContent = `Focus event: Tactile Primary (2px signal blue focus-visible ring, 2px offset, active scale 0.95).`;
+      } else {
+        el.textContent = `Focus event: Flat Unpatched (focus-visible ring suppressed, no tactile active scale).`;
+      }
+    }
+
+    function testTactileButton(btn, isTactile) {
+      const el = document.getElementById('tactile-log-text');
+      if (!el) return;
+      if (isTactile) {
+        el.textContent = `Pressed Tactile Primary: active scale(0.95) confirmed, 2px signal blue focus ring, aria-busy ready.`;
+      } else {
+        el.textContent = `Pressed Flat Unpatched: zero tactile transform, suppressed focus-visible ring (fails RULE-004).`;
+      }
+    }
+
+    /* Section 4: Break-on-Purpose Stress Lab */
+    function renderStressLab() {
+      const out = document.getElementById('stress-lab-output');
+      const countEl = document.getElementById('recovery-counter');
+      if (countEl) countEl.textContent = String(appState.recoveryCount);
+      if (!out) return;
+
+      if (appState.breakRecovered) {
+        out.innerHTML = `
+          <div class="notice-strip is-success">
+            <div class="notice-header">
+              <i data-lucide="check-circle-2" width="18" height="18" aria-hidden="true"></i>
+              <span>Service Recovery Paradox Activated · Connection Restored</span>
+            </div>
+            <p class="helper-text">Worst-case failure resolved cleanly with zero lost form state. Recovery count: ${appState.recoveryCount}.</p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-compact btn-secondary" onclick="triggerBreakScenario('${appState.activeBreakScenario}')">Re-run Failure Scenario</button>
+            </div>
+          </div>`;
+        refreshIcons();
+        return;
+      }
+
+      const sc = appState.activeBreakScenario;
+      if (sc === 'offline') {
+        const nodes = [0, 1, 2, 3].map(idx => {
+          const isTarget = idx === appState.offlineTargetIndex;
+          return `<button type="button" class="ping-node ${isTarget ? 'is-target' : ''}" onclick="hitOfflineNode(${idx})">${isTarget ? 'Sync Node #' + (idx + 1) : 'Cached #' + (idx + 1)}</button>`;
+        }).join('');
+        out.innerHTML = `
+          <div class="notice-strip is-warning" role="alert">
+            <div class="notice-header">
+              <i data-lucide="cloud-off" width="18" height="18" aria-hidden="true"></i>
+              <span>Offline Mode · Local Queue Preserved (3 pending edits)</span>
+            </div>
+            <p class="helper-text">Inspired by Chrome's offline resilience: keep users engaged and reassured while offline. Tap the highlighted node to verify local checksums (${appState.offlineTargetsCleared}/3 verified) or reconnect now.</p>
+            <div class="ping-pad">${nodes}</div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-compact btn-primary" onclick="recoverBreakScenario('offline')">1-Tap Reconnect &amp; Flush Queue</button>
+            </div>
+          </div>`;
+      } else if (sc === 'ratelimit') {
+        out.innerHTML = `
+          <div class="notice-strip is-error" role="alert">
+            <div class="notice-header">
+              <i data-lucide="gauge" width="18" height="18" aria-hidden="true"></i>
+              <span>API Rate Limit Reached (HTTP 429)</span>
+            </div>
+            <p class="helper-text"><strong>What broke:</strong> Burst threshold exceeded (120 req/min). <strong>Next step:</strong> Request payload is preserved; trigger backed-off retry now.</p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-compact btn-primary" onclick="recoverBreakScenario('ratelimit')">1-Tap Backoff Retry</button>
+            </div>
+          </div>`;
+      } else if (sc === 'decline') {
+        out.innerHTML = `
+          <div class="notice-strip is-error" role="alert">
+            <div class="notice-header">
+              <i data-lucide="credit-card" width="18" height="18" aria-hidden="true"></i>
+              <span>Card Authorisation Declined (Insufficient Settlement Balance)</span>
+            </div>
+            <p class="helper-text"><strong>What to do:</strong> Check your linked GBP vault balance (currently 120.00 GBP) or switch to your reserve funding card. Support reference <code>#CRD-9921</code> is pre-filled.</p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-compact btn-primary" onclick="recoverBreakScenario('decline')">Check Balance &amp; Retry</button>
+              <button type="button" class="btn btn-compact btn-secondary" onclick="recoverBreakScenario('support')">Contact Priority Support</button>
+            </div>
+          </div>`;
+      } else {
+        out.innerHTML = `
+          <div class="notice-strip is-info">
+            <div class="notice-header">
+              <i data-lucide="database" width="18" height="18" aria-hidden="true"></i>
+              <span>Empty Query Result (0 Deployments Match "eu-north-1")</span>
+            </div>
+            <p class="helper-text"><strong>Why it is empty:</strong> No services are provisioned in <code>eu-north-1</code> under this workspace.</p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-compact btn-primary" onclick="recoverBreakScenario('empty')">Clear Filter &amp; Show All Regions</button>
+            </div>
+          </div>`;
+      }
+      refreshIcons();
+    }
+
+    function hitOfflineNode(idx) {
+      if (idx === appState.offlineTargetIndex) {
+        appState.offlineTargetsCleared += 1;
+        appState.offlineTargetIndex = (idx + 1) % 4;
+        if (appState.offlineTargetsCleared >= 3) {
+          appState.offlineTargetsCleared = 0;
+          recoverBreakScenario('offline');
+          return;
+        }
+        renderStressLab();
+      }
+    }
+
+    function triggerBreakScenario(scenarioId) {
+      appState.activeBreakScenario = scenarioId;
+      appState.breakRecovered = false;
+      appState.offlineTargetsCleared = 0;
+      renderStressLab();
+      persistState();
+    }
+
+    function recoverBreakScenario(scenarioId) {
+      appState.breakRecovered = true;
+      appState.recoveryCount += 1;
+      renderStressLab();
+      persistState();
+    }
+
+    /* Section 5: Template & DESIGN.md Generator */
+    function getActiveTemplateContent(tabId) {
+      const audit = calculateAudit();
+      if (tabId === 'html') {
+        return `<!-- Prestige 5-Law Trust-Engineered Component Template (Score: ${audit.score}/100) -->
+<section class="layer" aria-labelledby="vault-title">
+  <h2 id="vault-title">Verified Vault Account #8492</h2>
+
+  <!-- Law 1: 50ms Halo Proof Receipt (RULE-002) -->
+  <div class="proof-receipt" data-telemetry="true">
+    <span>SHA-256: e3b0c44298fc1c149afbf4c8996fb9242</span>
+    <span>Last Synced: 2026-12-02T17:40:00Z</span>
+  </div>
+
+  <!-- Law 2 & 3: Tactile Focus Ring + 4-State aria-busy Guard (RULE-001, RULE-004) -->
+  <button
+    type="button"
+    class="btn btn-primary"
+    aria-busy="false"
+    data-state="idle"
+    onclick="executeVerifiedTransfer(this)">
+    Execute Transfer
+  </button>
+
+  <!-- Law 3: Reversibility Guarantee (RULE-003) -->
+  <button type="button" data-undo="true" onclick="stageDeletionWithUndo(this)">
+    Archive Workspace
+  </button>
+
+  <!-- Law 4: Peak-End 1-Tap Service Recovery (RULE-005) -->
+  <div class="notice-strip is-error" role="alert" data-recovery="true">
+    <p>Network latency peak detected (HTTP 504).</p>
+    <button type="button" data-action="retry" onclick="retryConnection()">
+      1-Tap Re-sync Connection
+    </button>
+  </div>
+</section>`;
+      }
+
+      if (tabId === 'yaml') {
+        return `# Prestige Design Contract — Premium Psychology Profile
+version: "0.8.0"
+purpose: "fintech"
+ci_thresholds:
+  feature_branch: 80
+  main_branch: 90
+  current_score: ${audit.score}
+psychology_rules:
+  commodity_ceiling:
+    rule_id: "RULE-002"
+    require_visual_proof: ${appState.rules.halo}
+    allow_stock_placeholders: false
+  design_theater_defense:
+    rule_id: "RULE-001"
+    require_explicit_loading_states: ${appState.rules.states}
+    require_undo_capability: ${appState.rules.reversibility}
+  connective_tissue:
+    rule_id: "RULE-004"
+    enforce_spatial_anchor_consistency: ${appState.rules.fluency}
+    require_tactile_focus_rings: ${appState.rules.fluency}
+  service_recovery:
+    rule_id: "RULE-005"
+    require_contextual_error_actions: ${appState.rules.recovery}
+    fallback_support_hook_required: ${appState.rules.recovery}`;
+      }
+
+      return JSON.stringify({
+        filename: 'prestige-component-template.html',
+        prestige_score: audit.score,
+        threshold_main: 90,
+        passed_main: audit.score >= 90,
+        passed_feature: audit.score >= 80,
+        rating: audit.rating,
+        findings: audit.findings
+      }, null, 2);
+    }
+
+    function renderTemplateViewer() {
+      const codeEl = document.getElementById('template-code-output');
+      if (!codeEl) return;
+
+      ['html', 'yaml', 'json'].forEach(t => {
+        const el = document.getElementById(`tpl-tab-${t}`);
+        if (el) {
+          el.classList.toggle('is-active', appState.templateTab === t);
+          el.setAttribute('aria-selected', String(appState.templateTab === t));
+        }
+      });
+
+      codeEl.textContent = getActiveTemplateContent(appState.templateTab);
+    }
+
+    function selectTemplateTab(tabId) {
+      appState.templateTab = tabId;
+      renderTemplateViewer();
+      persistState();
+    }
+
+    async function copyActiveTemplate() {
+      const content = getActiveTemplateContent(appState.templateTab);
+      const statusEl = document.getElementById('copy-status-msg');
+      const labelEl = document.getElementById('copy-btn-label');
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(content);
+        }
+        if (statusEl) statusEl.textContent = `Copied ${appState.templateTab.toUpperCase()} snippet to clipboard.`;
+        if (labelEl) {
+          labelEl.textContent = `Copied`;
+          setTimeout(() => {
+            if (labelEl) labelEl.textContent = `Copy Active Snippet`;
+          }, 1800);
+        }
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Snippet selected above — press Ctrl+C / Cmd+C to copy.`;
+      }
+    }
+
+    function downloadDesignContract() {
+      const yaml = getActiveTemplateContent('yaml');
+      const statusEl = document.getElementById('copy-status-msg');
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+        window.notebookAppApi.triggerFileDownload({
+          content: yaml,
+          contentType: 'text/plain',
+          encoding: 'UTF-8',
+          filename: 'DESIGN.md'
+        });
+        if (statusEl) statusEl.textContent = `Exported DESIGN.md via workspace.`;
+        return;
+      }
+      const blob = new Blob([yaml], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'DESIGN.md';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      if (statusEl) statusEl.textContent = `Downloaded DESIGN.md.`;
+    }
+
+    function renderAll() {
+      renderAuditPanel();
+      renderVaultProof();
+      renderVaultState();
+      renderWorkspace();
+      renderConnectiveShell();
+      renderStressLab();
+      renderTemplateViewer();
+      refreshIcons();
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            if (saved.rules) appState.rules = Object.assign(appState.rules, saved.rules);
+            if (saved.transferState && saved.transferState !== 'loading') appState.transferState = saved.transferState;
+            if (saved.workspaceStatus) appState.workspaceStatus = saved.workspaceStatus;
+            if (saved.quotaScreen) appState.quotaScreen = saved.quotaScreen;
+            if (typeof saved.spatialDrifted === 'boolean') appState.spatialDrifted = saved.spatialDrifted;
+            if (saved.activeBreakScenario) appState.activeBreakScenario = saved.activeBreakScenario;
+            if (typeof saved.recoveryCount === 'number') appState.recoveryCount = saved.recoveryCount;
+            if (saved.templateTab) appState.templateTab = saved.templateTab;
+          }
+        } catch (err) {
+          // Proceed with defaults
+        }
+      }
+
+      renderAll();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

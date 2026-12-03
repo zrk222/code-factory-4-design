@@ -31,6 +31,14 @@ emitting `CRITIQUE_MUTATIONS_REJECTED`. Optional `DESIGN.md`, `MOOD.md`, and
 `VOICE.md` contracts are hashed when present and reported as missing when
 absent; their bodies are never copied into the receipt.
 
+## Prestige states demo page
+
+`references/prestige-design-system.html` is the interactive companion to
+`docs/PRESTIGE_STATES.md`: a fictional demo component library showing the
+4-state patterns, spatial anchors, focus rings and recovery flows the states
+lane checks for. All surfaces are illustrative; nothing on the page is a real
+account or receipt.
+
 ## Code Factory target handoff
 
 Code Factory can emit blocked `web`, Expo `mobile`, and supervised
