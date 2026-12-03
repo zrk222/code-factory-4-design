@@ -1,0 +1,48 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Prestige: States Audit Current File",
+      "type": "shell",
+      "command": "prestige",
+      "args": [
+        "states",
+        "${file}",
+        "--framework",
+        "auto"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": true,
+        "panel": "shared",
+        "showReuseMessage": false,
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Prestige: States Audit Strict (Production Threshold 90)",
+      "type": "shell",
+      "command": "prestige",
+      "args": [
+        "states",
+        "${file}",
+        "--threshold",
+        "90"
+      ],
+      "group": "test",
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": true,
+        "panel": "shared"
+      },
+      "problemMatcher": []
+    }
+  ]
+}
