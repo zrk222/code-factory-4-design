@@ -31,6 +31,10 @@ dual corner-radius ratio (24px outer cards, 16px inner elements); 44pt minimum
 tap targets (Apple HIG); 4px-multiple spacing grid; tabular (monospaced)
 digits for all financial and quantitative figures to prevent update jitter.
 
+Tokenize color into five jobs - functional (UI status), emotional (vibe),
+cultural (audience context), competitive (category positioning) and strategic
+(brand identity) - so every palette decision is auditable per layer.
+
 **Step 5: Narrative Naming & Brand Story.** A distinctive app identity and
 tagline anchoring the visual metaphor.
 
@@ -76,6 +80,15 @@ digit wheels that settle without excess bounce.
 **Step 14: Biometric Vaults & Privacy Shields.** Face ID/passcode protection;
 automatically blur or replace sensitive screens with ambient brand graphics in
 the OS app switcher.
+
+**Step 14b: Temporal Rhythm, Onboarding Routing & Permission Timing.**
+Structure screen motion as a 3-beat rhythm: punch (a fast, high-contrast hero
+element), linger (secondary typography for detailed scanning), pause (open
+whitespace around the primary CTA). Route users to their entry intent in 2-3
+taps; forbid tooltip tours and tutorial banners - a correct layout is the
+product education. Request system permissions (notifications, camera,
+biometrics) only at the exact moment of feature invocation, paired with
+explicit value copy and a visual target indicator.
 
 ## Phase 5: Iconography Matrix & Automated Linter Audit
 
