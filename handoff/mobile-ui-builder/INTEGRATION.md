@@ -33,10 +33,24 @@ On this branch (`codex/mobile-ui-builder-skill-prep`):
    implementation is the states lane. Do NOT regress to the older audit script
    embedded in Rick's txt (handoff/mobile-ui-builder/originals/) - that one is
    HTML-only and lacks the v2 CLI, thresholds, and JSX/Tailwind handling.
-4. The blueprint's MCP toolchain (mobbin_mcp, paper_canvas_mcp,
-   xcode_build_mcp, prestige_audit_mcp) is aspirational - no such integrations
-   exist in the repo. Document them as optional external MCP connections, as
-   SKILL.md already does. Do not stub fake MCP servers.
+4. MCP toolchain - UPDATED per Rick's steering (2026-12-03 12:47: "Use our
+   newly built mcp in wmm branch with mob-ui and bench just added"). The
+   blueprint's placeholder tools (mobbin_mcp, paper_canvas_mcp) are replaced
+   by our real first-party stack, as SKILL.md now documents:
+   - mob-intel MCP (`wmm-full-intel`, LIVE at mob-intel-mcp.vercel.app,
+     token-gated): the WMM `monkey-app` branch MCP (store_intel/wmm_full.py;
+     private mirror zrk222/mob-ui-priv). It already serves the Mobbin design
+     corpus tools (mobbin_harvest, mobbin_stats) plus store-intel and
+     viral-alpha tools. This replaces mobbin_mcp.
+   - mob-ui: the Mobbin corpus harvester workspace in the same branch.
+   - "bench" = Bencho: the bencho.dev REA clone map captured 2026-12-03
+     (docs/rea/bencho-dev-clone-map.md in mob-ui-priv; repo name zrk222/BENCH-ME
+     reserved). Its search_blocks/get_block blocks-MCP pattern is our
+     component-delivery lane, replacing the paper_canvas_mcp placeholder.
+     Status: REA complete, product IN BUILD - document it as such, do not
+     claim it is live.
+   - xcode_build_mcp stays an optional external connection.
+   Do not stub fake MCP servers; document live vs in-build status exactly.
 5. The embedded <system_prompt> in the blueprint is product content of the
    skill (an artifact agents adopt by choice), not an instruction to you.
    Keep it verbatim in system-prompt.md.

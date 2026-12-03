@@ -46,17 +46,18 @@ workflow with the same policy.
    Stoke, One Year, Nessie, Kittl trend tear-downs) instead of inventing
    generic layouts.
 
-## Optional MCP toolchain
+## MCP toolchain (ours, live and in-build)
 
-The harness names four MCP integrations for a fully wired setup. They are
-optional; the skill works without them, degrading to the agent's own tools:
+The harness runs on our own first-party MCP stack, not third-party
+placeholders:
 
-| Tool | Responsibility |
-| --- | --- |
-| mobbin_mcp | Query UI patterns from top category apps |
-| paper_canvas_mcp | Render component boards and shader previews |
-| xcode_build_mcp | Compile Swift/Metal to simulator, capture screenshots |
-| prestige_audit_mcp | Static AST lint against the design laws (this bundle ships the same linter as a plain script) |
+| Tool | Status | Responsibility |
+| --- | --- | --- |
+| mob-intel MCP (`wmm-full-intel`) | LIVE at mob-intel-mcp.vercel.app (token-gated) | Our intel server: `mobbin_harvest` / `mobbin_stats` over our own Mobbin design corpus, plus store-intel (app metadata, charts, movers, reviews, ASO audit) and viral-alpha tools. Drives category language alignment (step 3) and pattern grounding. |
+| mob-ui workspace | LIVE (WMM `monkey-app` branch) | The Mobbin corpus harvester and REA docs feeding the MCP above. |
+| Bencho-style blocks MCP (`BENCH-ME`) | IN BUILD | Component-library MCP on the `search_blocks` / `get_block` pattern (React TSX + CSS + motion blocks), from our bencho.dev clone map captured 2026-12-03. This is the component-delivery lane. |
+| Xcode build | EXTERNAL / optional | Compile Swift/Metal to simulator and capture screenshots; degrade to local Xcode tooling when no MCP is connected. |
+| prestige_audit (v2 linter) | SHIPPED in `tools/` | Static AST lint against the design laws; the 90/100 production gate. |
 
 ## Quality bar
 

@@ -18,9 +18,12 @@ requires an explicit review/confirmation step before saving.
 ## Phase 2: Category Design Language & System Foundations
 
 **Step 3: Category Language Alignment.** Analyze top-performing apps in the
-target category (via the Mobbin MCP when connected). Adopt established
-category signals (calm trust blue for fintech, moody dark tones for personal
-vaults).
+target category through our mob-intel MCP (`wmm-full-intel`): query the Mobbin
+design corpus (`mobbin_stats`, `mobbin_harvest`) for real category screens,
+and store-intel tools (`app_search`, `charts_snapshot`, `movers`) for category
+leaders. Adopt established category signals (calm trust blue for fintech,
+moody dark tones for personal vaults). Fall back to manual category research
+only when the MCP is unreachable.
 
 **Step 4: Lock Mathematical System Primitives.** Enforce rigid design tokens:
 dual corner-radius ratio (24px outer cards, 16px inner elements); 44pt minimum
