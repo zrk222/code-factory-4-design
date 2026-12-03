@@ -9,6 +9,7 @@ import pytest
 
 from prestige_design.brief import compile_brief, render_brief
 from prestige_design.habit import digest, habit_audit
+from prestige_design.journey import load_pair
 from prestige_design.tokens import write_template
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -77,6 +78,9 @@ def test_replayed_journey_reuses_habit_metrics_and_reports_recovery(
         root, "habit.json", captures=("baseline.json", "candidate.json")
     )
     assert report["decision"] == "PASS"
+    assert report["journey"]["viewport"] == {
+        "kind": "browser_css_pixels", "width": 390, "height": 844,
+    }
     assert (report["baseline"]["tafi"], report["candidate"]["tafi"]) == (5, 4)
     assert (report["baseline"]["tzer"], report["candidate"]["tzer"]) == (0, 1)
     assert [binding["sha256"] for binding in report["evidence"]] == [
@@ -199,6 +203,39 @@ def test_capture_pair_rejects_unbound_or_incompatible_evidence(
         habit_audit(
             tmp_path, "habit.json", captures=("baseline.json", "candidate.json")
         )
+
+
+def test_legacy_capture_profile_is_unclassified(tmp_path):
+    capture = {
+        "schema": "prestige.journey-capture.v1",
+        "app_name": "Projects",
+        "profile": "mobile",
+        "metrics": {},
+        "controls": {},
+        "checkpoints": [
+            {"id": "save", "state": "success", "checks": {"saved": True}, "screenshot": None}
+        ],
+    }
+    for name in ("before.json", "after.json"):
+        _json(tmp_path / name, capture)
+
+    _, _, receipt = load_pair(tmp_path, "before.json", "after.json")
+    assert receipt["viewport"] == {"kind": "unclassified"}
+
+    capture["viewport"] = {"kind": "browser_css_pixels", "width": 390, "height": 844}
+    _json(tmp_path / "after.json", capture)
+    with pytest.raises(ValueError, match="matching browser viewport metadata"):
+        load_pair(tmp_path, "before.json", "after.json")
+
+    capture["viewport"]["width"] = 414
+    _json(tmp_path / "before.json", capture)
+    with pytest.raises(ValueError, match="matching browser viewport metadata"):
+        load_pair(tmp_path, "before.json", "after.json")
+
+    capture["viewport"]["kind"] = "physical_device"
+    _json(tmp_path / "before.json", capture)
+    with pytest.raises(ValueError, match="positive integer browser viewport"):
+        load_pair(tmp_path, "before.json", "after.json")
 
 
 def test_component_brief_has_state_contract_and_anchored_components():

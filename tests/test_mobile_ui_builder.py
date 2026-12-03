@@ -1,6 +1,7 @@
 """Skill contract for the packaged Prestige Mobile UI Builder skill."""
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -71,6 +72,8 @@ def _run_linter(path: Path, threshold: int) -> subprocess.CompletedProcess:
         [sys.executable, str(LINTER), str(path), "--threshold", str(threshold)],
         capture_output=True,
         text=True,
+        encoding="cp1252",
+        env={**os.environ, "PYTHONUTF8": "0", "PYTHONIOENCODING": "cp1252"},
     )
 
 
@@ -78,12 +81,14 @@ def test_linter_passes_premium_fixture_at_80():
     pytest.importorskip("bs4")
     result = _run_linter(PASS_FIXTURE, 80)
     assert result.returncode == 0, result.stderr or result.stdout
+    assert "[PASS]" in result.stdout
 
 
 def test_linter_fails_design_theater_fixture():
     pytest.importorskip("bs4")
     result = _run_linter(FAIL_FIXTURE, 80)
     assert result.returncode == 1
+    assert "[FAIL]" in result.stdout
     assert "Design Theater" in result.stdout or "RULE-001" in result.stdout
 
 

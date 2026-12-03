@@ -22,14 +22,23 @@ export async function recordJourney({root = '.', output, appName, profile, scree
   if (typeof screenshots !== 'boolean') throw new Error('Use a boolean screenshot preference');
   const checkpoints = [];
   const ctas = [];
+  let viewport;
+  function observeViewport(page) {
+    const size = page.viewportSize();
+    if (!size) throw new Error('Set a fixed Playwright viewport for journey evidence');
+    const {width, height} = size;
+    if (viewport && (viewport.width !== width || viewport.height !== height)) {
+      throw new Error('Keep the Playwright viewport fixed throughout the journey');
+    }
+    viewport = {kind: 'browser_css_pixels', width, height};
+    return viewport;
+  }
   return {
     async primary(page, id, locator) {
-      const viewport = page.viewportSize();
-      if (!viewport) throw new Error('Set a fixed Playwright viewport for journey evidence');
+      const {width, height} = observeViewport(page);
       if (!await locator.evaluate(element => element.ownerDocument.defaultView === window.top)) {
         throw new Error('Journey primary controls must be in the main frame');
       }
-      const {width, height} = viewport;
       const box = await locator.boundingBox();
       const visible = await locator.isVisible();
       const x = box ? box.x + box.width / 2 : -1;
@@ -44,6 +53,7 @@ export async function recordJourney({root = '.', output, appName, profile, scree
       if (typeof id !== 'string' || !stableId.test(id) || checkpoints.some(step => step.id === id)) {
         throw new Error('Use a unique stable checkpoint ID');
       }
+      observeViewport(page);
       let screenshot = null;
       if (screenshots === true) {
         const bytes = await page.screenshot({animations: 'disabled', mask});
@@ -56,7 +66,7 @@ export async function recordJourney({root = '.', output, appName, profile, scree
     },
     async save({taps, inputs, choices, landing, completions, controls}) {
       const capture = {
-        schema: 'prestige.journey-capture.v1', app_name: appName, profile,
+        schema: 'prestige.journey-capture.v1', app_name: appName, profile, viewport,
         metrics: {taps, inputs, choices, landing, ctas, completions}, controls, checkpoints,
       };
       await writeFile(join(directory, basename(filename)), JSON.stringify(capture, null, 2) + '\n', {flag: 'wx'});

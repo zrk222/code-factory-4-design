@@ -1,16 +1,32 @@
-# The Digital Architect of Prestige 💎
+# Prestige Design
 
-A **coding-agent skill** for designing premium, high-conversion websites and
-mobile UIs — for Claude Code, Codex, OpenCode, Cursor, and any agent that reads
-a project skill file. It moves the agent beyond aesthetics into **applied
-psychology and trust engineering**, and ships an **executable design linter** so
-the agent can *verify* its output against the principles, not just intend them.
+Review one app route before opening a pull request. Prestige checks the layout
+your browser renders at desktop and phone widths, and flags hidden content,
+page overflow, overlapping sections, and missing visible actions.
+It also checks HTML and CSS against your approved design tokens and helps your
+coding agent plan the interface.
 
-> Prestige combines purpose-fit design judgment with deterministic source and
-> browser gates. It refuses to let a polished page ship over a broken action,
-> a hidden surface, or a violated committed token contract.
+## Run your first browser check
 
-## New in 0.8.0: seven-lens critique receipts
+Start your app as usual and pick a route with a primary action that a fresh
+browser can open. With Python 3.11 or newer, run these commands and replace the
+URL with your route.
+
+```sh
+python -m pip install "code-factory-4-design[render]==0.8.0"
+python -m playwright install chromium
+prestige render-audit http://localhost:3000 --out-dir .prestige/render
+```
+
+Open `render-receipt.json` in `.prestige/render` and follow the screenshots
+listed for each viewport. A pass covers the initial render in headless Chromium at
+1440×900 and 390×844. Use interaction tests, accessibility checks, and native
+device runs to cover behavior beyond that first render.
+
+Try `prestige challenge page.html` on a local HTML page to see whether the
+design gate rejects deliberately hidden, overflowing, and actionless versions.
+
+## Seven-lens critique
 
 `prestige critique` turns visual review into a compact, machine-readable
 receipt spanning visual hierarchy, composition, color, affordance, information
@@ -33,13 +49,19 @@ absent; their bodies are never copied into the receipt.
 
 ## Prestige states demo page
 
+The published [0.8.0 package](https://pypi.org/project/code-factory-4-design/0.8.0/)
+includes the render audit, token checks, and critique. The source checkout also
+includes interaction-state checks, recorded browser journeys, and a mobile UI
+builder skill. See [interaction states](docs/PRESTIGE_STATES.md) and
+[browser journeys](docs/HABIT_ENGINEER.md).
+
 `references/prestige-design-system.html` is the interactive companion to
 `docs/PRESTIGE_STATES.md`: a fictional demo component library showing the
 4-state patterns, spatial anchors, focus rings and recovery flows the states
 lane checks for. All surfaces are illustrative; nothing on the page is a real
 account or receipt.
 
-## Code Factory target handoff
+## Use Prestige with Code Factory
 
 Code Factory can emit blocked `web`, Expo `mobile`, and supervised
 `agent-ui` starters from one reviewed prompt or PRD. Prestige is the
@@ -54,9 +76,10 @@ flowchart LR
     C --> D["Signed receipts and human-owned ship"]
 ```
 
-A starter's presence is not a design verdict. Promotion remains blocked until
-the product-specific interaction, accessibility, responsive, and visual proof
-passes; Prestige does not deploy, publish, sign, or grant connectors.
+Keep the route receipt and screenshots with the generated starter so a reviewer
+can inspect the route, viewport, and failing check. Use the app's journey tests
+for recorded interactions and AppForge's supervised device evidence for native
+device behavior.
 
 ## Workflow at a glance
 
@@ -127,6 +150,18 @@ imagery, motion, trust placement, and purpose-specific anti-patterns.
 horizontal overflow, incoherent region overlap, and missing visible actions.
 `challenge` proves the instrument rejects hidden, mobile-broken, and
 action-hollow mutants before its receipt can enter a Factory Passport.
+
+To try the checkout features, run `python -m pip install ".[render]"` from the
+Prestige repository. Add `--ready-selector '[data-ready]'` when the route
+renders after load. The audit reports redirects so you can check the intended
+route. A failed capture can produce a receipt without new screenshots. Use the
+files named by the receipt.
+
+When attaching an app-route receipt with `prestige pr`, pass the same URL with
+`--render-target`. For file captures, the receipt binds the HTML bytes and
+screenshots. Rerun it when linked stylesheets or scripts change. Older render
+receipts can be opened in a report and need a fresh capture for a passing PR
+verdict.
 
 `prestige brief` turns a PRD or page brief into an opinionated design contract:
 the audience psychology, purpose-fit directives, anti-patterns, required

@@ -9,8 +9,8 @@ on production branches) and does not change the per-law scoring of
 `prestige audit`.
 
 Findings carry an evidence grade like `critique` does: "deterministic" for
-checks that observe a concrete pattern, "heuristic" for regex review inputs
-(RULE-003 and the React branch of RULE-001) - they inform review, they are
+checks that observe a concrete pattern, "heuristic" for inferred behavior
+(RULE-003, RULE-005 and the React branch of RULE-001) - they inform review, they are
 not release certification.
 """
 from __future__ import annotations
@@ -20,6 +20,21 @@ import re
 from dataclasses import dataclass, field
 
 DEFAULT_THRESHOLD = 80
+_CLASS_ATTRIBUTE = re.compile(r"""\sclass(?:Name)?\s*=\s*["']([^"']+)["']""")
+_INTERACTIVE_TAG = re.compile(
+    r"<(?:button|a|input|select|IconButton|SubmitButton)\b[^>]*>", re.IGNORECASE
+)
+_TAILWIND_UTILITY = re.compile(
+    r"(?:[pm][xytrblse]?-\d+(?:\.\d+)?|"
+    r"bg-(?:black|white|transparent|[a-z]+-\d{2,3})|"
+    r"text-(?:xs|sm|base|lg|[2-9]?xl|black|white|[a-z]+-\d{2,3})|"
+    r"(?:focus|focus-visible|active|disabled):\S+)"
+)
+_RECOVERY_LABEL = re.compile(r"^(?:retry|try again|resync)\b", re.IGNORECASE)
+_RECOVERY_HANDLER = re.compile(
+    r"\b(?:retry|resync|onRetry|handleRetry)\b", re.IGNORECASE
+)
+_ERROR_CLASS = re.compile(r"\b(?:error|alert|failure|offline)\b", re.IGNORECASE)
 
 
 @dataclass
@@ -74,10 +89,14 @@ def resolve_threshold(threshold=None) -> int:
     return int(os.environ.get("PRESTIGE_THRESHOLD", str(DEFAULT_THRESHOLD)))
 
 
+def _has_tailwind_utilities(classes: list[str]) -> bool:
+    return any(_TAILWIND_UTILITY.fullmatch(token) for value in classes for token in value.split())
+
+
 def detect_framework(filename: str, content: str) -> str:
     if filename.endswith((".jsx", ".tsx")):
         return "react"
-    if "className=" in content or re.search(r"\b(flex|grid|p-\d|m-\d|bg-|text-)\b", content):
+    if _has_tailwind_utilities(_CLASS_ATTRIBUTE.findall(content)):
         return "tailwind"
     return "html"
 
@@ -93,6 +112,23 @@ def _parse_html(content: str):
         return None
 
 
+def _has_recovery_control(container) -> bool:
+    for control in container.find_all(["button", "a"]):
+        if control.has_attr("disabled") or control.get("aria-disabled") == "true":
+            continue
+        handler = control.get("onclick", "")
+        if control.name == "a" and not (control.get("href") or handler):
+            continue
+        label = control.get("aria-label") or control.get_text(" ", strip=True)
+        if (
+            control.has_attr("data-recovery")
+            or _RECOVERY_LABEL.match(label)
+            or _RECOVERY_HANDLER.search(handler)
+        ):
+            return True
+    return False
+
+
 def audit_states(content: str, filename: str, threshold=None, framework: str = "auto") -> StatesReport:
     """Run the five interaction-state checks and return a StatesReport."""
     report = StatesReport(
@@ -101,7 +137,7 @@ def audit_states(content: str, filename: str, threshold=None, framework: str = "
         threshold=resolve_threshold(threshold),
     )
     is_jsx = filename.endswith((".jsx", ".tsx", ".js", ".ts"))
-    soup = None if is_jsx else _parse_html(content)
+    soup = _parse_html(content) if not is_jsx or _ERROR_CLASS.search(content) else None
 
     def add(rule, law, level, message, penalty, evidence):
         report.findings.append(StateFinding(rule, law, level, message, penalty, evidence))
@@ -119,14 +155,18 @@ def audit_states(content: str, filename: str, threshold=None, framework: str = "
     # deterministic (DOM evidence); the React regex branch is heuristic.
     if report.framework == "react":
         buttons = re.findall(r"<(?:button|Button|IconButton|SubmitButton)\b[^>]*>", content)
-        if buttons and not re.search(r"isLoading|isPending|isSubmitting|loading|aria-busy|Spinner|Loader", content):
+        busy = re.search(
+            r"""\baria-busy\s*=\s*(?:["']true["']|\{(?!\s*false\s*\})[^}]+\})""",
+            content,
+        )
+        if buttons and not (busy or re.search(r"isLoading|isPending|isSubmitting|loading|Spinner|Loader", content)):
             add("RULE-001", "Trust Engineering", "fail",
                 f"Found {len(buttons)} React interactive button(s) lacking explicit loading/pending "
                 "state handling (`isLoading`, `isSubmitting`, `aria-busy`). Risks 'Design Theater'.",
                 20, "heuristic")
-    elif soup is not None:
+    elif not is_jsx and soup is not None:
         buttons = soup.find_all(["button", "input"])
-        indicators = soup.find_all(attrs={"aria-busy": True}) + \
+        indicators = soup.find_all(attrs={"aria-busy": "true"}) + \
             soup.find_all(class_=re.compile(r"spin|loader|loading|progress", re.I))
         if buttons and not indicators:
             add("RULE-001", "Trust Engineering", "fail",
@@ -134,14 +174,14 @@ def audit_states(content: str, filename: str, threshold=None, framework: str = "
                 "indicators (`aria-busy` or spinner classes).", 20, "deterministic")
 
     # RULE-004: Tailwind state modifiers (Cognitive Fluency). Deterministic.
-    class_names = re.findall(r"className=[\"']([^\"']+)[\"']", content) + \
-        re.findall(r"class=[\"']([^\"']+)[\"']", content)
+    controls = _INTERACTIVE_TAG.findall(content)
+    class_names = [value for control in controls for value in _CLASS_ATTRIBUTE.findall(control)]
     all_classes = " ".join(class_names)
-    if class_names and re.search(r"\b(button|a|input|select)\b", content, re.I):
+    if controls and (framework == "tailwind" or _has_tailwind_utilities(class_names)):
         if not re.search(r"focus:|focus-visible:", all_classes):
             add("RULE-004", "Cognitive Fluency", "warn",
                 "Tailwind interactive classes missing explicit focus ring modifiers "
-                "(`focus:ring-...` or `focus-visible:outline`). Weakens keyboard accessibility.",
+                "(`focus:ring-...` or `focus-visible:outline`).",
                 10, "deterministic")
         if not re.search(r"active:|active:scale-", all_classes):
             add("RULE-004", "Cognitive Fluency", "warn",
@@ -160,13 +200,18 @@ def audit_states(content: str, filename: str, threshold=None, framework: str = "
             "Found destructive action pattern(s) without an explicit Undo toast or recovery hook "
             "(`data-undo`).", 15, "heuristic")
 
-    # RULE-005: 1-tap service recovery (Peak-End Rule). Deterministic.
-    error_containers = re.findall(r"class(?:Name)?=[\"'][^\"']*\b(?:error|alert|failure|offline)\b[^\"']*[\"']",
-                                  content, re.IGNORECASE) + re.findall(r"role=[\"']alert[\"']", content, re.IGNORECASE)
-    if error_containers and not re.search(r"data-recovery|retry|resync|onRetry|handleRetry|<button",
-                                          content, re.IGNORECASE):
+    # RULE-005: inspect adjacent markup for recovery cues. Static source
+    # cannot prove that a displayed control will execute a working recovery.
+    error_containers = [] if soup is None else soup.find_all(
+        lambda tag: tag.get("role") == "alert" or any(
+            _ERROR_CLASS.search(classes)
+            for key in ("class", "classname")
+            for classes in tag.get_attribute_list(key) if classes
+        )
+    )
+    if any(not _has_recovery_control(container) for container in error_containers):
         add("RULE-005", "Peak-End Rule", "warn",
-            "Dead-end error container detected without a 1-tap recovery button "
-            "(`data-recovery` or retry handler).", 10, "deterministic")
+            "An error container has no recognizable recovery control. Check for a "
+            "retry action or mark its button or link with `data-recovery`.", 10, "heuristic")
 
     return report

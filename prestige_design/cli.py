@@ -127,6 +127,7 @@ def main(argv=None):
     render = sub.add_parser("render-audit", help="collect browser-rendered desktop and mobile evidence")
     render.add_argument("target")
     render.add_argument("--out-dir", default=".prestige/render")
+    render.add_argument("--ready-selector", help="wait for this element on a route that renders after load")
     render.add_argument("--json", action="store_true")
 
     challenge = sub.add_parser("challenge", help="prove the design gate rejects sabotaged pages")
@@ -181,6 +182,7 @@ def main(argv=None):
     pr.add_argument("--json", action="store_true")
 
     for output in (report, pr):
+        output.add_argument("--render-target", help="expected app URL when attaching an HTTP render receipt")
         output.add_argument("--journey", nargs=3, metavar=("CONTRACT", "BASELINE", "CANDIDATE"),
                             help="attach a paired journey to the existing proof bundle")
         output.add_argument("--include-journey-screenshots", action="store_true",
@@ -324,13 +326,32 @@ def main(argv=None):
         return
 
     if args.cmd == "render-audit":
-        from .render_audit import render_audit
+        from .render_audit import FINDING_HELP, render_audit
         try:
-            payload = render_audit(args.target, Path(args.out_dir))
-        except RuntimeError as exc:
+            payload = render_audit(args.target, Path(args.out_dir), ready_selector=args.ready_selector)
+        except (OSError, RuntimeError, ValueError) as exc:
             _print(str(exc))
             raise SystemExit(2)
-        print(json.dumps(payload, indent=2) if args.json else f"render audit: {'PASS' if payload['passed'] else 'BLOCK'}\nreceipt: {payload['receipt_path']}")
+        if args.json:
+            print(json.dumps(payload, indent=2))
+        else:
+            _print(f"Render audit {'PASS' if payload['passed'] else 'BLOCK'}")
+            for viewport in payload["viewports"]:
+                final_url = viewport["evidence"].get("final_url")
+                if "R_ROUTE_REDIRECT" in viewport["findings"]:
+                    _print(f"  {viewport['viewport']} reached {final_url}. Rerun using the route you want to check.")
+                if "R_PAGE_TIMEOUT" in viewport["findings"]:
+                    _print(f"  {viewport['viewport']} did not load or show the requested element in time.")
+                if "R_DOCUMENT_CHANGED" in viewport["findings"]:
+                    _print(f"  {viewport['viewport']} navigated again during capture. Check a stable route and retry.")
+                if viewport["findings"]:
+                    _print(f"  {viewport['viewport']} {', '.join(viewport['findings'])}")
+                    for finding in viewport["findings"]:
+                        if finding in FINDING_HELP:
+                            _print(f"    {FINDING_HELP[finding]}")
+                if viewport.get("screenshot"):
+                    _print(f"  {viewport['viewport']} screenshot {Path(payload['receipt_path']).parent / viewport['screenshot']}")
+            _print(f"Receipt {payload['receipt_path']}")
         if not payload["passed"]:
             raise SystemExit(1)
         return
@@ -372,7 +393,8 @@ def main(argv=None):
                 habit = habit_audit(root, contract, captures=captures, assets=assets)
             report = proof_report(page, Path(args.design), css=Path(args.css) if args.css else None,
                                   root=root, changed=args.changed, habit=habit,
-                                  render_receipt=Path(args.render_receipt) if args.render_receipt else None)
+                                  render_receipt=Path(args.render_receipt) if args.render_receipt else None,
+                                  render_target=args.render_target)
             writer = write_pr_bundle if args.cmd == "pr" else write_proof_report
             paths = writer(report, Path(args.out_dir), journey_assets=assets)
         except (OSError, ValueError, RecursionError) as exc:
