@@ -529,13 +529,190 @@ def test_proof_report_copies_rendered_evidence_into_the_bundle(tmp_path):
     assert "screenshots/desktop.png" in Path(paths["html"]).read_text(encoding="utf-8")
 
 
+def test_proof_report_checks_render_verdict_source_and_screenshots(tmp_path):
+    from base64 import b64decode
+    from hashlib import sha256
+    import json
+    import pytest
+    from prestige_design.adoption import proof_report, write_proof_report
+    from prestige_design.render_audit import RENDER_SCHEMA, VIEWPORTS
+    from prestige_design.tokens import write_template
+
+    page = tmp_path / "page.html"
+    page.write_text("<style>.card{padding:4px;color:#2563eb}</style>", encoding="utf-8")
+    design = write_template(tmp_path / "DESIGN.md")
+    receipt_path = tmp_path / "render-receipt.json"
+    assert proof_report(page, design)["passed"]
+    rendered = {
+        "schema": RENDER_SCHEMA, "target": page.as_uri(), "passed": True,
+        "source_sha256": sha256(page.read_bytes()).hexdigest(), "viewports": [],
+        "execution": {"browser": "chromium", "browser_version": "test", "mode": "headless_viewports"},
+    }
+    image = b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC")
+    for name, size in VIEWPORTS.items():
+        screenshot = tmp_path / f"{name}.png"
+        screenshot.write_bytes(image)
+        rendered["viewports"].append({
+            "viewport": name, "size": size, "passed": True, "findings": [],
+            "evidence": {"body_hidden": False, "overlaps": [], "text_chars": 10, "visible_actions": 1,
+                         "horizontal_overflow_px": 0, "http_status": None, "final_url": page.as_uri()},
+            "screenshot": screenshot.name, "screenshot_sha256": sha256(image).hexdigest(),
+        })
+
+    def check(expected=None):
+        receipt_path.write_text(json.dumps(rendered), encoding="utf-8")
+        report = proof_report(page, design, render_receipt=receipt_path)
+        assert report["passed"] is (expected is None)
+        if expected:
+            assert expected in {item["failure_class"] for item in report["issues"]}
+        return report
+
+    good = check()
+    assert good["render"]["binding"] == "source_sha256"
+    paths = write_proof_report(good, tmp_path / "bundle")
+    assert (tmp_path / "bundle" / "screenshots" / f"{sha256(image).hexdigest()}.png").read_bytes() == image
+    old_report = Path(paths["json"]).read_bytes()
+    (tmp_path / "desktop.png").unlink()
+    with pytest.raises(ValueError, match="no longer available"):
+        write_proof_report(good, tmp_path / "bundle")
+    assert Path(paths["json"]).read_bytes() == old_report
+    (tmp_path / "desktop.png").write_bytes(image)
+    mobile = rendered["viewports"][1]
+    mobile["evidence"]["final_url"] = (tmp_path / "other.html").as_uri()
+    check("invalid_render_receipt")
+    mobile["evidence"]["final_url"] = page.as_uri()
+    mobile["evidence"]["http_status"] = 404
+    check("invalid_render_receipt")
+    mobile["evidence"]["http_status"] = None
+    mobile.update(passed=False, findings=["R_HORIZONTAL_OVERFLOW"])
+    check("invalid_render_receipt")
+    rendered["passed"] = False
+    assert check("render_check_failed")["summary"]["blocking"] == 1
+    mobile.update(passed=True, findings=[])
+    rendered["passed"] = True
+    (tmp_path / "mobile.png").write_bytes(b"changed screenshot")
+    check("invalid_render_receipt")
+    invalid_image = image[:8]
+    (tmp_path / "mobile.png").write_bytes(invalid_image)
+    mobile["screenshot_sha256"] = sha256(invalid_image).hexdigest()
+    check("invalid_render_receipt")
+    (tmp_path / "mobile.png").write_bytes(image)
+    mobile["screenshot_sha256"] = sha256(image).hexdigest()
+    receipt_path.write_text('{"passed": false,' + json.dumps(rendered)[1:], encoding="utf-8")
+    assert not proof_report(page, design, render_receipt=receipt_path)["passed"]
+    page.write_text(page.read_text(encoding="utf-8") + "<main>New page</main>", encoding="utf-8")
+    check("invalid_render_receipt")
+    rendered["schema"] = "prestige.render_receipt.v1"
+    assert check("legacy_render_receipt")["render"]["binding"] == "legacy_unverified"
+    for invalid_schema in ([], {}, "unknown", None):
+        rendered["schema"] = invalid_schema
+        check("invalid_render_receipt")
+    receipt_path.write_text("[malformed", encoding="utf-8")
+    assert not proof_report(page, design, render_receipt=receipt_path)["passed"]
+
+
+def test_render_audit_replays_a_local_route_and_blocks_http_errors(tmp_path):
+    import functools
+    from hashlib import sha256
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+    import os
+    import threading
+
+    import pytest
+    from prestige_design.adoption import proof_report
+    from prestige_design.render_audit import render_audit
+    from prestige_design.tokens import write_template
+
+    if os.environ.get("PRESTIGE_RUN_BROWSER_TESTS") != "1":
+        pytest.skip("Run with PRESTIGE_RUN_BROWSER_TESTS=1 and Playwright Chromium")
+    pytest.importorskip("playwright.sync_api")
+    (tmp_path / "index.html").write_text(
+        '<main id="app"></main><script>setTimeout(()=>{document.querySelector("#app").innerHTML='
+        '\'<h1 data-ready>Workspace</h1><button>Open</button><button disabled>Disabled</button>\'},120)</script>',
+        encoding="utf-8",
+    )
+    class RouteHandler(SimpleHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/redirect":
+                self.send_response(302)
+                self.send_header("Location", "/")
+                self.end_headers()
+            elif self.path == "/reload":
+                renewed = "reloaded=1" in self.headers.get("Cookie", "")
+                self.send_response(404 if renewed else 200)
+                self.send_header("Content-Type", "text/html")
+                if not renewed:
+                    self.send_header("Set-Cookie", "reloaded=1; Path=/reload")
+                self.end_headers()
+                self.wfile.write(
+                    b"<h1 data-ready>Error</h1><button>Retry</button>" if renewed
+                    else b"<script>setTimeout(() => location.reload(), 300)</script>"
+                )
+            else:
+                super().do_GET()
+
+    handler = functools.partial(RouteHandler, directory=tmp_path)
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_port}"
+        try:
+            output = tmp_path / "render"
+            passed = render_audit(base, output, ready_selector="[data-ready]")
+            assert passed["passed"] and passed["execution"]["mode"] == "headless_viewports"
+            for item in passed["viewports"]:
+                assert item["evidence"]["http_status"] == 200
+                assert item["evidence"]["visible_actions"] == 1
+                assert item["screenshot_sha256"] == sha256((output / item["screenshot"]).read_bytes()).hexdigest()
+            page = tmp_path / "page.html"
+            page.write_text("<style>.card{padding:4px;color:#2563eb}</style>", encoding="utf-8")
+            design = write_template(tmp_path / "DESIGN.md")
+            receipt_path = output / "render-receipt.json"
+            assert proof_report(page, design, render_receipt=receipt_path, render_target=base)["passed"]
+            assert not proof_report(page, design, render_receipt=receipt_path, render_target=base + "/wrong")["passed"]
+            with pytest.raises(RuntimeError, match="local HTML path"):
+                render_audit("file://elsewhere/page.html", output)
+            assert not proof_report(page, design, render_receipt=receipt_path, render_target=base)["passed"]
+            redirected = render_audit(f"{base}/redirect", tmp_path / "redirect", ready_selector="[data-ready]")
+            assert [item["findings"] for item in redirected["viewports"]] == [["R_ROUTE_REDIRECT"]] * 2
+            failed = render_audit(f"{base}/missing", output)
+            assert not failed["passed"]
+            assert [item["findings"] for item in failed["viewports"]] == [["R_HTTP_ERROR"]] * 2
+            assert all(item["screenshot"] is None for item in failed["viewports"])
+            assert not proof_report(page, design, render_receipt=receipt_path, render_target=base + "/missing")["passed"]
+            (tmp_path / "redirect.html").write_text(
+                "<script>location.replace('index.html')</script>", encoding="utf-8",
+            )
+            local_redirect = render_audit(tmp_path / "redirect.html", tmp_path / "local", ready_selector="[data-ready]")
+            assert [item["findings"] for item in local_redirect["viewports"]] == [["R_ROUTE_REDIRECT"]] * 2
+            reloaded = render_audit(f"{base}/reload", tmp_path / "reload", ready_selector="[data-ready]")
+            assert [item["findings"] for item in reloaded["viewports"]] == [["R_DOCUMENT_CHANGED"]] * 2
+            page.write_text(
+                "<style>main{min-height:9000px;padding:4px;color:#2563eb}</style>"
+                "<main>Workspace<button>Open</button></main>", encoding="utf-8",
+            )
+            tall_out = tmp_path / "tall"
+            tall = render_audit(page, tall_out)
+            assert [item["evidence"]["screenshot_scope"] for item in tall["viewports"]] == ["viewport"] * 2
+            assert proof_report(page, design, render_receipt=tall_out / "render-receipt.json")["passed"]
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+
+
 def test_ci_template_is_local_and_includes_uploadable_proof():
     from prestige_design.adoption import ci_template
+    import yaml
 
     github = ci_template("github", "app.html", "DESIGN.md")
     gitlab = ci_template("gitlab", "app.html", "DESIGN.md")
     assert "pull_request" in github and "upload-artifact" in github and "prestige pr app.html" in github
     assert "artifacts:" in gitlab and "prestige pr app.html" in gitlab
+    steps = yaml.safe_load(github)["jobs"]["proof"]["steps"]
+    assert steps[-1]["with"]["path"] == ".prestige/pr"
+    assert steps[-1]["with"]["include-hidden-files"] is True
+    assert steps[-2]["if"] == "success() || failure()"
+    assert all("playwright install" in template for template in (github, gitlab))
 
 
 def test_fixture_benchmark_reports_measured_rates():

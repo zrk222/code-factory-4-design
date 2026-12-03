@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from hashlib import sha256
 from html import escape
 import json
 from pathlib import Path
@@ -11,6 +12,9 @@ import shutil
 import yaml
 
 from .tokens import PROPERTY_GROUPS, _values, report_tokens, verify_tokens
+from .habit import _unique_pairs, bounded
+from .journey import _IMAGE_BUDGET, _PIXEL_BUDGET, _png_size
+from .render_audit import FINDING_HELP, RENDER_SCHEMA, VIEWPORTS, route_identity
 
 
 SOURCE_SUFFIXES = {".css", ".scss", ".sass", ".html", ".htm", ".jsx", ".tsx", ".vue", ".svelte"}
@@ -145,13 +149,107 @@ def _finding(issue_id: str, category: str, severity: str, failure_class: str, ev
     }
 
 
+def _read_render_receipt(path: Path, page: Path, html_sha256: str, expected_target: str | None) -> dict:
+    if path.stat().st_size > 262_144:
+        raise ValueError("The render receipt is larger than 256 KiB")
+    receipt = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_pairs)
+    if not isinstance(receipt, dict) or receipt.get("schema") not in ("prestige.render_receipt.v1", RENDER_SCHEMA):
+        raise ValueError("Expected a Prestige render receipt")
+    current = receipt["schema"] == RENDER_SCHEMA
+    target = receipt.get("target")
+    if not isinstance(target, str) or not target.startswith(("file://", "http://", "https://")):
+        raise ValueError("The render receipt needs a file or app route")
+    is_route = target.startswith(("http://", "https://"))
+    if is_route:
+        if not expected_target or route_identity(target) != route_identity(expected_target):
+            raise ValueError("Supply the matching app route with --render-target")
+    else:
+        if route_identity(target).netloc:
+            raise ValueError("The render receipt must reference a local HTML file")
+        pending = current and receipt.get("passed") is False and receipt.get("source_sha256") is None
+        bound = (
+            route_identity(target) == route_identity(page.as_uri()) if pending or not current
+            else receipt.get("source_sha256") == html_sha256
+        )
+        if not bound:
+            raise ValueError("The rendered HTML differs from this page")
+    execution = receipt.get("execution")
+    if current and (
+        not isinstance(execution, dict) or execution.get("browser") != "chromium"
+        or execution.get("mode") != "headless_viewports"
+        or (receipt.get("passed") is True and (
+            not isinstance(execution.get("browser_version"), str) or not execution["browser_version"]
+        ))
+    ):
+        raise ValueError("Missing Chromium viewport execution metadata")
+    viewports = receipt.get("viewports")
+    if not isinstance(viewports, list):
+        raise ValueError("The render receipt has no viewport results")
+    seen = set()
+    for item in viewports:
+        if not isinstance(item, dict) or not isinstance(item.get("viewport"), str):
+            raise ValueError("Invalid render viewport")
+        name = item["viewport"]
+        findings = item.get("findings")
+        if (name in seen or name not in VIEWPORTS or item.get("size") != VIEWPORTS[name]
+                or not isinstance(findings, list) or not all(isinstance(code, str) for code in findings)
+                or item.get("passed") is not (not findings)):
+            raise ValueError(f"Invalid or inconsistent {name} render result")
+        seen.add(name)
+        evidence = item.get("evidence")
+        if current and not isinstance(evidence, dict):
+            raise ValueError(f"Missing {name} browser observations")
+        if current and item["passed"] and (
+            evidence.get("body_hidden") is not False or evidence.get("overlaps") != []
+            or type(evidence.get("text_chars")) is not int or evidence["text_chars"] < 1
+            or type(evidence.get("visible_actions")) is not int or evidence["visible_actions"] < 1
+            or type(evidence.get("horizontal_overflow_px")) is not int
+            or not 0 <= evidence["horizontal_overflow_px"] <= 1
+        ):
+            raise ValueError(f"The {name} browser observations do not support a pass")
+        if current and item["passed"]:
+            final_url = evidence.get("final_url")
+            status = evidence.get("http_status")
+            status_valid = type(status) is int and 200 <= status < 400 if is_route else status is None
+            if not status_valid or not isinstance(final_url, str) or route_identity(final_url) != route_identity(target):
+                raise ValueError(f"Invalid rendered target for {name}")
+        if current and item.get("screenshot") is None and not item["passed"]:
+            continue
+        if current and item.get("screenshot") != f"{name}.png":
+            raise ValueError(f"Invalid {name} screenshot reference")
+        screenshot = path.parent / f"{name}.png"
+        if screenshot.is_symlink() or not screenshot.is_file():
+            raise ValueError(f"Missing local {name} screenshot")
+        image = bounded(screenshot, _IMAGE_BUDGET)
+        image_digest = sha256(image).hexdigest()
+        if current:
+            try:
+                _png_size(image, _PIXEL_BUDGET)
+            except ValueError as error:
+                raise ValueError(f"The {name} screenshot is invalid or too large") from error
+            if image_digest != item.get("screenshot_sha256"):
+                raise ValueError(f"The {name} screenshot changed after rendering")
+        item["screenshot_sha256"] = image_digest
+        item["screenshot"] = str(screenshot.resolve())
+    if seen != VIEWPORTS.keys() or receipt.get("passed") is not all(item["passed"] for item in viewports):
+        raise ValueError("Missing viewport results or inconsistent render verdict")
+    if not current:
+        receipt["binding"] = "legacy_unverified"
+    elif not execution["browser_version"]:
+        receipt["binding"] = "incomplete"
+    else:
+        receipt["binding"] = "app_route_observation" if is_route else "source_sha256"
+    return receipt
+
+
 def proof_report(page: Path, design: Path, *, css: Path | None = None, root: Path | None = None,
                  changed: list[str] | None = None, render_receipt: Path | None = None,
-                 habit: dict | None = None) -> dict:
+                 habit: dict | None = None, render_target: str | None = None) -> dict:
     page = page.resolve()
     design = design.resolve()
     root = (root or page.parent).resolve()
-    html = page.read_text(encoding="utf-8")
+    page_bytes = page.read_bytes()
+    html = page_bytes.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
     css_text = css.read_text(encoding="utf-8") if css else ""
     lint = report_tokens(html, design, css_text)
     mutation = verify_tokens(html, design, css_text)
@@ -174,10 +272,23 @@ def proof_report(page: Path, design: Path, *, css: Path | None = None, root: Pat
     render = None
     if render_receipt:
         try:
-            render = json.loads(render_receipt.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as error:
+            render = _read_render_receipt(render_receipt, page, sha256(page_bytes).hexdigest(), render_target)
+        except (OSError, ValueError, RecursionError) as error:
             issues.append(_finding("P-DESIGN-RENDER-RECEIPT-001", "proof", "blocking", "invalid_render_receipt",
-                                   str(error), design=design, root=root, page=page))
+                                   str(error), design=design, root=root, page=page)
+                          | {"suggested_repair": "Rerun prestige render-audit and attach the resulting receipt."})
+        if render and render["binding"] == "legacy_unverified":
+            issues.append(_finding(
+                "P-DESIGN-RENDER-LEGACY", "proof", "blocking", "legacy_render_receipt",
+                "The attached browser receipt predates source and screenshot fingerprints.", page=page,
+            ) | {"suggested_repair": "Rerun prestige render-audit with the current package."})
+        for item in (render or {}).get("viewports", []):
+            if not item["passed"]:
+                guidance = " ".join(FINDING_HELP.get(code, "") for code in item["findings"]).strip()
+                issues.append(_finding(
+                    f"P-DESIGN-RENDER-{item['viewport'].upper()}", "proof", "blocking", "render_check_failed",
+                    f"{item['viewport']}: {', '.join(item['findings'])}", page=page,
+                ) | {"suggested_repair": guidance or "Check this viewport and rerun prestige render-audit."})
     journey = None
     if habit:
         journey = habit["journey"] | {
@@ -194,20 +305,22 @@ def proof_report(page: Path, design: Path, *, css: Path | None = None, root: Pat
                 issues.append(_finding(f"P-JOURNEY-{code}", "proof", "blocking",
                                        code, "The candidate journey failed a habit threshold or user-control check."))
     summary = Counter(item["category"] for item in issues)
+    blocking = sum(item["severity"] == "blocking" for item in issues)
     report = {
         "schema": "prestige.proof_report.v1",
         "page": str(page), "contract": str(design), "css": str(css) if css else None,
-        "changed_files": changed or [], "passed": lint["passed"] and mutation["passed"] and (
+        "changed_files": changed or [], "passed": not blocking and lint["passed"] and mutation["passed"] and (
             habit is None or habit["decision"] == "PASS"
         ),
         "verified_tokens": lint["n_passed"], "checked_tokens": lint["n_checked"],
         "lint": lint, "mutation": mutation, "render": render, "issues": issues,
-        "summary": {"blocking": sum(item["severity"] == "blocking" for item in issues),
+        "summary": {"blocking": blocking,
                     "contract_failures": summary["contract"], "proof_failures": summary["proof"],
                     "design_advisories": 0},
         "scope_limits": [
             "Source references are literal-value matches within scanned text files.",
-            "No visual-change claim is made unless a separate render-audit receipt is attached.",
+            "A render receipt describes one target in headless Chromium viewports. A file hash binds only the supplied HTML bytes. An app route observation is independent of the local page. Screenshot hashes do not authenticate a producer.",
+            "Use paired journey evidence for recorded interactions and device evidence for native behavior.",
             "Suggested repairs are reviewable recommendations, not applied patches.",
         ],
     }
@@ -236,7 +349,12 @@ def _journey_html(journey: dict) -> str:
             sides.append(f"<div><h4>{phase.title()}</h4>{picture}<ul>{checks}</ul></div>")
         blocks.append(f'<section id="journey-{identifier}"><h3>{identifier}</h3><p>{escape(step["state"])}</p>'
                       f'<div class="compare">{"".join(sides)}</div></section>')
-    return f'<h2>App journey · {escape(journey["profile"])}</h2><ul>{metrics}</ul>{"".join(blocks)}'
+    viewport = journey.get("viewport", {})
+    scope = (
+        f'Browser viewport {viewport["width"]} × {viewport["height"]} CSS pixels at recorded steps.'
+        if viewport.get("kind") == "browser_css_pixels" else "The capture did not record viewport dimensions."
+    )
+    return f'<h2>App journey · {escape(journey["profile"])}</h2><p>{scope}</p><ul>{metrics}</ul>{"".join(blocks)}'
 
 
 def _html_report(report: dict) -> str:
@@ -254,10 +372,31 @@ def _html_report(report: dict) -> str:
     ) or "<li>No exercised literal tokens.</li>"
     screenshots = ""
     if report.get("render"):
-        screenshots = "<h2>Rendered evidence</h2>" + "".join(
-            f"<figure><figcaption>{escape(item['viewport'])}</figcaption><img src='{escape(item['screenshot'])}' alt='{escape(item['viewport'])} capture'></figure>"
-            for item in report["render"].get("viewports", [])
-        )
+        render = report["render"]
+        target = escape(str(render.get("target", "")))
+        binding = {
+            "app_route_observation": "App route observed independently of the local page.",
+            "source_sha256": "HTML source and screenshot fingerprints checked.",
+            "legacy_unverified": "Older capture. Run a fresh audit to verify this evidence.",
+            "incomplete": "The browser run did not finish setup.",
+        }.get(render.get("binding"), "")
+        screenshots = f"<h2>Rendered evidence</h2><p>Headless Chromium at the recorded viewport sizes. {target}</p><p>{binding}</p>"
+        for item in render.get("viewports", []):
+            name = escape(item["viewport"])
+            size = item.get("size", {})
+            caption = f"{name} · {escape(str(size['width']))} × {escape(str(size['height']))} CSS pixels" if size else name
+            evidence = item.get("evidence", {})
+            if evidence.get("screenshot_scope") == "viewport":
+                caption += " · Visible viewport capture"
+            if evidence.get("final_url") and evidence["final_url"] != render.get("target"):
+                caption += f" · Final URL {escape(str(evidence['final_url']))}"
+            if evidence.get("http_status"):
+                caption += f" · HTTP {escape(str(evidence['http_status']))}"
+            if evidence.get("horizontal_overflow_px"):
+                caption += f" · {escape(str(evidence['horizontal_overflow_px']))} px horizontal overflow"
+            image = (f"<img src='{escape(item['screenshot'])}' alt='{name} capture'>"
+                     if item.get("screenshot") else "<p>No screenshot from this run.</p>")
+            screenshots += f"<figure><figcaption>{caption}</figcaption>{image}</figure>"
     payload = escape(json.dumps(report, indent=2, sort_keys=True))
     journey = _journey_html(report["journey"]) if report.get("journey") else ""
     return f"""<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>Prestige proof report</title>
@@ -296,13 +435,31 @@ def write_proof_report(report: dict, out_dir: Path, *, journey_assets=None) -> d
     if portable_report.get("journey"):
         _bundle_journey(portable_report, out_dir, journey_assets or {})
     for item in (portable_report.get("render") or {}).get("viewports", []):
-        screenshot = Path(item.get("screenshot", ""))
-        if screenshot.is_file():
-            screenshot_dir = out_dir / "screenshots"
-            screenshot_dir.mkdir(exist_ok=True)
-            target = screenshot_dir / screenshot.name
+        if not item.get("screenshot"):
+            continue
+        screenshot = Path(item["screenshot"])
+        if screenshot.is_symlink() or not screenshot.is_file():
+            raise ValueError("A render screenshot is no longer available. Rerun prestige render-audit.")
+        screenshot_dir = out_dir / "screenshots"
+        screenshot_dir.mkdir(exist_ok=True)
+        expected = item.get("screenshot_sha256")
+        if expected:
+            image = bounded(screenshot, _IMAGE_BUDGET)
+            if sha256(image).hexdigest() != expected:
+                raise ValueError("A render screenshot changed while writing the proof report")
+        target = screenshot_dir / (f"{expected}.png" if expected else screenshot.name)
+        if screenshot_dir.is_symlink() or target.is_symlink():
+            raise ValueError("Choose an output directory without linked screenshots")
+        if expected:
+            try:
+                with target.open("xb") as destination:
+                    destination.write(image)
+            except FileExistsError:
+                if bounded(target, _IMAGE_BUDGET) != image:
+                    raise ValueError("The proof directory already contains a different screenshot with this fingerprint")
+        else:
             shutil.copy2(screenshot, target)
-            item["screenshot"] = target.relative_to(out_dir).as_posix()
+        item["screenshot"] = target.relative_to(out_dir).as_posix()
     json_path = out_dir / "proof-report.json"
     html_path = out_dir / "proof-report.html"
     json_path.write_text(json.dumps(portable_report, indent=2, sort_keys=True), encoding="utf-8")
@@ -344,5 +501,5 @@ def github_annotations(report: dict) -> list[str]:
 
 def ci_template(platform: str, page: str, design: str) -> str:
     if platform == "github":
-        return f"""name: prestige\non: [pull_request]\npermissions:\n  contents: read\njobs:\n  proof:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-python@v6\n        with: {{ python-version: '3.12' }}\n      - run: python -m pip install 'code-factory-4-design[render]'\n      - run: prestige render-audit {page} --out-dir .prestige/render\n      - run: prestige pr {page} --design {design} --out-dir .prestige/pr --render-receipt .prestige/render/render-receipt.json --github-annotations\n      - uses: actions/upload-artifact@v4\n        if: always()\n        with: {{ name: prestige-proof, path: .prestige }}\n"""
-    return f"""prestige:\n  image: python:3.12\n  script:\n    - pip install 'code-factory-4-design[render]'\n    - prestige render-audit {page} --out-dir .prestige/render\n    - prestige pr {page} --design {design} --out-dir .prestige/pr --render-receipt .prestige/render/render-receipt.json\n  artifacts:\n    when: always\n    paths:\n      - .prestige/\n"""
+        return f"""name: prestige\non: [pull_request]\npermissions:\n  contents: read\njobs:\n  proof:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-python@v6\n        with: {{ python-version: '3.12' }}\n      - run: python -m pip install 'code-factory-4-design[render]'\n      - run: python -m playwright install --with-deps chromium\n      - run: prestige render-audit {page} --out-dir .prestige/render\n      - if: success() || failure()\n        run: prestige pr {page} --design {design} --out-dir .prestige/pr --render-receipt .prestige/render/render-receipt.json --github-annotations\n      - uses: actions/upload-artifact@v4\n        if: always()\n        with: {{ name: prestige-proof, path: .prestige/pr, include-hidden-files: true }}\n"""
+    return f"""prestige:\n  image: python:3.12\n  script:\n    - pip install 'code-factory-4-design[render]'\n    - python -m playwright install --with-deps chromium\n    - render_status=0\n    - prestige render-audit {page} --out-dir .prestige/render || render_status=$?\n    - prestige pr {page} --design {design} --out-dir .prestige/pr --render-receipt .prestige/render/render-receipt.json\n    - test \"$render_status\" -eq 0\n  artifacts:\n    when: always\n    paths:\n      - .prestige/pr/\n"""

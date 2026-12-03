@@ -29,6 +29,8 @@ _KEY = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 _PNG = b"\x89PNG\r\n\x1a\n"
 _IMAGE_BUDGET = 16 * 1024 * 1024
 _PIXEL_BUDGET = 128 * 1024 * 1024
+_IMAGE_AXIS_LIMIT = 8192
+_IMAGE_PIXEL_LIMIT = 16_000_000
 
 
 def _key(value):
@@ -42,15 +44,22 @@ def _capture(root, path, stage_image):
     if not source.is_file():
         raise ValueError("Journey capture must be a regular file")
     raw = bounded(source)
-    data = _dict(
-        json.loads(raw, object_pairs_hook=_unique_pairs),
-        ("schema", "app_name", "profile", "metrics", "controls", "checkpoints"),
-        "journey capture",
-    )
+    data = json.loads(raw, object_pairs_hook=_unique_pairs)
+    keys = ("schema", "app_name", "profile", "metrics", "controls", "checkpoints")
+    if isinstance(data, dict) and "viewport" in data:
+        keys += ("viewport",)
+    _dict(data, keys, "journey capture")
     if data["schema"] != "prestige.journey-capture.v1":
         raise ValueError("Unsupported journey capture")
     _text(data["app_name"], "app name")
     _key(data["profile"])
+    if "viewport" in data:
+        viewport = _dict(data["viewport"], ("kind", "width", "height"), "journey viewport")
+        if viewport["kind"] != "browser_css_pixels" or any(
+            type(viewport[key]) is not int or viewport[key] <= 0
+            for key in ("width", "height")
+        ):
+            raise ValueError("Use positive integer browser viewport dimensions in CSS pixels")
     steps = []
     ids = set()
     for step in _items(data["checkpoints"], "journey checkpoints"):
@@ -90,7 +99,8 @@ def _png_size(raw, budget):
         int.from_bytes(raw[start : start + 4], "big") for start in (16, 20)
     )
     if not (
-        1 <= width <= 8192 and 1 <= height <= 8192 and width * height <= 16_000_000
+        1 <= width <= _IMAGE_AXIS_LIMIT and 1 <= height <= _IMAGE_AXIS_LIMIT
+        and width * height <= _IMAGE_PIXEL_LIMIT
     ):
         raise invalid()
     if raw[24:29] not in (b"\x08\x02\x00\x00\x00", b"\x08\x06\x00\x00\x00"):
@@ -161,6 +171,8 @@ def load_pair(root, baseline, candidate, assets=None):
     after, second, candidate_hash = _capture(root, candidate, stage_image)
     if any(before[key] != after[key] for key in ("app_name", "profile")):
         raise ValueError("Journey captures require the same app and execution profile")
+    if before.get("viewport") != after.get("viewport"):
+        raise ValueError("Journey captures require matching browser viewport metadata")
 
     def shape(steps):
         return [
@@ -176,6 +188,7 @@ def load_pair(root, baseline, candidate, assets=None):
         after,
         {
             "profile": after["profile"],
+            "viewport": after.get("viewport", {"kind": "unclassified"}),
             "captures": {"baseline": base_hash, "candidate": candidate_hash},
             "checkpoints": [
                 {
