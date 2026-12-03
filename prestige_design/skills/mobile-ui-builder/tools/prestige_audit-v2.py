@@ -238,9 +238,9 @@ def main():
     if args.json:
         print(json.dumps(report, indent=2))
     else:
-        status_symbol = "✅ PASS" if report['passed'] else "❌ FAIL"
+        verdict = "PASS" if report['passed'] else "FAIL"
         print(f"\n==========================================")
-        print(f" PRESTIGE DESIGN AUDIT v2.0 [{status_symbol}]")
+        print(f" PRESTIGE DESIGN AUDIT v2.0 [{verdict}]")
         print(f" Target: {report['filename']} ({report['framework'].upper()})")
         print(f" Score: {report['prestige_score']}/100 (Required: {report['threshold']}) -> [{report['rating']}]")
         print(f" Total Issues: {report['findings_count']}")

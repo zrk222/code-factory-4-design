@@ -25,6 +25,9 @@ STOCK_IMG_HTML = """<html><body><img src="https://via.placeholder.com/150" alt="
 <span class="loading" aria-busy="true"></span></body></html>"""
 
 NO_STATES_HTML = """<html><body><button>Save</button><input type="text"></body></html>"""
+PLACEHOLDER_WITHOUT_STATES_HTML = NO_STATES_HTML.replace(
+    "</body>", "<p>Lorem ipsum dolor sit amet.</p></body>"
+)
 
 DESTRUCTIVE_HTML = """<html><body>
 <span class="loading" aria-busy="true"></span>
@@ -111,6 +114,16 @@ class TestRules:
         assert finding.evidence == "heuristic"
         assert report.framework == "react"
 
+    @pytest.mark.parametrize("busy", ['"false"', '"true"'])
+    def test_rule_001_html_requires_true_busy(self, busy):
+        html = f"<button aria-busy={busy}>Save</button>"
+        assert ("RULE-001" in rules(audit_states(html, "page.html"))) == (busy == '"false"')
+
+    @pytest.mark.parametrize("busy", ['"false"', "{false}", "{isBusy}"])
+    def test_rule_001_react_requires_true_or_dynamic_busy(self, busy):
+        jsx = f"<button aria-busy={busy}>Save</button>"
+        assert ("RULE-001" in rules(audit_states(jsx, "Page.tsx"))) == (busy != "{isBusy}")
+
     def test_rule_002_lorem_ipsum(self):
         assert "RULE-002" in rules(audit_states(LOREM_HTML, "page.html"))
 
@@ -130,6 +143,11 @@ class TestRules:
         found = rules(audit_states(NO_TAILWIND_STATES, "page.html"))
         assert "RULE-004" in found
 
+    @pytest.mark.parametrize("filename", ["page.html", "Page.tsx"])
+    def test_rule_004_leaves_plain_css_components_out_of_tailwind_rule(self, filename):
+        markup = '<div class="p-4"><button class="button grid-panel text-primary" aria-busy="true">Save</button></div>'
+        assert "RULE-004" not in rules(audit_states(markup, filename))
+
     def test_rule_005_dead_end_error_container(self):
         assert "RULE-005" in rules(audit_states(ERROR_DEAD_END_HTML, "page.html"))
 
@@ -137,6 +155,26 @@ class TestRules:
         html = ERROR_DEAD_END_HTML.replace(
             "</div>", '<button data-recovery type="button">Retry</button></div>')
         assert "RULE-005" not in rules(audit_states(html, "page.html"))
+
+    @pytest.mark.parametrize("filename", ["page.html", "Page.tsx"])
+    @pytest.mark.parametrize(
+        ("near_error", "has_finding"),
+        [
+            ('<button>Close</button>', True),
+            ('<p>Retry may help.</p><button>Close</button>', True),
+            ('<button disabled>Retry</button>', True),
+            ('<button>Try again</button>', False),
+            ('<a href="/status" data-recovery>Reconnect</a>', False),
+        ],
+    )
+    def test_rule_005_requires_an_action_in_the_error_container(
+        self, filename, near_error, has_finding
+    ):
+        markup = ERROR_DEAD_END_HTML.replace("</div>", near_error + "</div>")
+        markup = markup.replace("</body>", "<button>Retry download</button></body>")
+        findings = [f for f in audit_states(markup, filename).findings if f.rule == "RULE-005"]
+        assert bool(findings) == has_finding
+        assert all(f.evidence == "heuristic" for f in findings)
 
 
 class TestScoring:
@@ -148,7 +186,7 @@ class TestScoring:
     def test_rating_bands(self):
         assert audit_states(PASSING_HTML, "ok.html").rating == "PREMIUM"
         assert audit_states(NO_STATES_HTML, "page.html").rating == "STANDARD"
-        assert audit_states(LOREM_HTML + NO_STATES_HTML, "page.html").rating == "COMMODITY / SUBPAR"
+        assert audit_states(PLACEHOLDER_WITHOUT_STATES_HTML, "page.html").rating == "COMMODITY / SUBPAR"
 
     def test_json_shape(self):
         payload = audit_states(NO_STATES_HTML, "page.html").to_dict()
@@ -165,14 +203,14 @@ class TestCli:
         assert "Verdict: PASS" in capsys.readouterr().out
 
         bad = tmp_path / "bad.html"
-        bad.write_text(LOREM_HTML + NO_STATES_HTML, encoding="utf-8")
+        bad.write_text(PLACEHOLDER_WITHOUT_STATES_HTML, encoding="utf-8")
         with pytest.raises(SystemExit) as exc:
             main(["states", str(bad)])
         assert exc.value.code == 1
 
     def test_cli_states_json(self, tmp_path, capsys):
         bad = tmp_path / "bad.html"
-        bad.write_text(LOREM_HTML + NO_STATES_HTML, encoding="utf-8")
+        bad.write_text(PLACEHOLDER_WITHOUT_STATES_HTML, encoding="utf-8")
         with pytest.raises(SystemExit):
             main(["states", str(bad), "--json"])
         payload = json.loads(capsys.readouterr().out)
