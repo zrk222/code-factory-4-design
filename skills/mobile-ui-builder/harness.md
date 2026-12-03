@@ -18,9 +18,10 @@ requires an explicit review/confirmation step before saving.
 ## Phase 2: Category Design Language & System Foundations
 
 **Step 3: Category Language Alignment.** Analyze top-performing apps in the
-target category through our mob-intel MCP (`wmm-full-intel`): query the Mobbin
-design corpus (`mobbin_stats`, `mobbin_harvest`) for real category screens,
-and store-intel tools (`app_search`, `charts_snapshot`, `movers`) for category
+target category through our mob-intel MCP (`wmm-full-intel`): query the mob-ui
+design corpus tools (`mobbin_stats`, `mobbin_harvest`) for real category
+screens, and the store-intel tools (`app_search`, `charts_snapshot`, `movers`)
+for category
 leaders. Adopt established category signals (calm trust blue for fintech,
 moody dark tones for personal vaults). Fall back to manual category research
 only when the MCP is unreachable.

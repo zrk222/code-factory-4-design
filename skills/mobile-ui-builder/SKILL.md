@@ -53,9 +53,9 @@ placeholders:
 
 | Tool | Status | Responsibility |
 | --- | --- | --- |
-| mob-intel MCP (`wmm-full-intel`) | LIVE at mob-intel-mcp.vercel.app (token-gated) | Our intel server: `mobbin_harvest` / `mobbin_stats` over our own Mobbin design corpus, plus store-intel (app metadata, charts, movers, reviews, ASO audit) and viral-alpha tools. Drives category language alignment (step 3) and pattern grounding. |
-| mob-ui workspace | LIVE (WMM `monkey-app` branch) | The Mobbin corpus harvester and REA docs feeding the MCP above. |
-| Bencho-style blocks MCP (`BENCH-ME`) | IN BUILD | Component-library MCP on the `search_blocks` / `get_block` pattern (React TSX + CSS + motion blocks), from our bencho.dev clone map captured 2026-12-03. This is the component-delivery lane. |
+| **mob-intel** | LIVE at mob-intel-mcp.vercel.app (token-gated) | Our App Store intel MCP: 9 read-only tools verified live Dec 3 (app_lookup, app_search, charts_snapshot, movers, revenue_estimate, app_reviews, aso_audit, review_topics, keyword_track). Drives category language alignment (step 3) and market grounding. The mob-ui build adds the design-corpus tools (`mobbin_harvest`, `mobbin_stats`) and the viral-alpha lane; rollout in progress, see mob-ui for status. |
+| **mob-ui** | LIVE (Rick's repo; private mirror mob-ui-priv) | Our mobile-UI screen-reference corpus and intel workspace feeding mob-intel. References are collected from mobbin.com's public pages as metadata and links only, never republished. |
+| **bench** (repo: BENCH-ME) | IN BUILD | Our component-library MCP: searchable React TSX + CSS + motion blocks delivered over MCP (search/get pattern mapped 2026-12-03). This is the component-delivery lane. |
 | Xcode build | EXTERNAL / optional | Compile Swift/Metal to simulator and capture screenshots; degrade to local Xcode tooling when no MCP is connected. |
 | prestige_audit (v2 linter) | SHIPPED in `tools/` | Static AST lint against the design laws; the 90/100 production gate. |
 
