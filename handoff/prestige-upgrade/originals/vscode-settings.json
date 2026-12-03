@@ -1,0 +1,18 @@
+{
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll": "explicit"
+  },
+  "emmet.includeLanguages": {
+    "javascript": "javascriptreact",
+    "typescript": "typescriptreact"
+  },
+  "files.associations": {
+    "*.html": "html",
+    "*.jsx": "javascriptreact",
+    "*.tsx": "typescriptreact"
+  },
+  "prestigeDesign.autoFixOnSave": true,
+  "prestigeDesign.autofixPath": "${workspaceFolder}/prestige_autofix.py",
+  "prestigeDesign.auditPath": "${workspaceFolder}/prestige_audit-v2.py"
+}
