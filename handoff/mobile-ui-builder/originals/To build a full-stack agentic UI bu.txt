@@ -1,0 +1,360 @@
+To build a full-stack agentic UI builder for mobile apps, the AI agent cannot simply generate static "box house" layouts or happy-path mockups
+. Today's AI tools effortlessly clear baseline visual appeal, but they frequently fall trap to a commodity ceiling and suffer from design theater—omitting critical system states, failing to handle errors, and creating jarring cross-screen spatial shifts
+.
+This blueprint provides a deterministic agent execution harness that enforces human taste, native mobile mechanics, and psychological trust engineering
+.
+Core Psychological Architecture (The 4 Prestige Pillars)
+┌───────────────────────────────────────────────────────────────────────────────────┐
+│                    DETERMINISTIC AGENT DESIGN HARNESS                            │
+├───────────────────────┬───────────────────────────────────────────────────────────┤
+│ 1. Commodity Ceiling  │ Embed visual receipts & verifiable depth in the first 50ms│
+│ 2. Design Theater     │ Mandate 4-state completeness (Idle, Progress, Success, Err)│
+│ 3. Macro Consistency  │ Lock spatial anchors & micro-patterns across all 80+ views│
+│ 4. Service Recovery   │ Transform failure states into 1-tap trust building delight│
+└───────────────────────┴───────────────────────────────────────────────────────────┘
+Breaking the Commodity Ceiling: The human brain lacks a explicit "premium detector," but it silently counts every piece of evidence showing product depth
+. The agent must avoid stock placeholders and generic AI aesthetics by embedding authentic domain content, real-time telemetry, and visual proof points (such as physical card receipts or cryptographic verification badges)
+.
+Defending Against "Design Theater": AI builders routinely skip unglamorous states, causing cognitive anxiety when users wonder if an action registered
+. The harness forces the agent to engineer all 4 operational states (Idle, In-Progress, Success, and Failure) plus a mandatory Reversibility Guarantee (e.g., inline 5-second undo toasts)
+.
+Spatial & Macro Consistency: Screen-by-screen AI generation produces structural drift that doubles task completion times and induces subconscious fatigue
+. The agent must enforce rigid spatial anchors for top/bottom navigation and standardize recurring micro-patterns across all app views
+.
+Service Recovery Paradox: Over one-third of users abandon an app after a single bad error experience
+. When a worst-case failure (such as a declined transaction or offline drop) is handled smoothly with a 1-tap contextual recovery button, user trust and retention surpass pre-failure baselines
+.
+The 5-Phase, 15-Step Full-Stack Agent Execution Harness
+This workflow integrates the 15-step native mobile build process
+ with agentic primitive libraries (inspired by Cash App's Builder Lab and Protofest frameworks)
+.
+PHASE 1: SPIKE & VALIDATE    ──► PHASE 2: SYSTEM FOUNDATIONS ──► PHASE 3: BRAND & SHADERS
+(Steps 1-2: Code-First)          (Steps 3-6: Primitives & States)   (Steps 7-10: Vibe & Metal)
+                                                                             │
+PHASE 5: QA & LINTER AUTOMATION ◄── PHASE 4: REFINEMENT & SENSORY ◄──────────┘
+(Step 15: AST & CI Audit)           (Steps 11-14: Haptics & Security)
+Phase 1: Zero-Pixel Functional Spike & Scope Pruning
+Step 1: Code-First Functional Prototype (No Figma): The agent executes a raw, working code spike (using web/code execution environments) to solve the core problem immediately
+. Do not open Figma or design pixels before verifying that the underlying product logic works
+.
+Step 2: Single-User Feature Pruning & Human Review Gate: Simplify the experience for the single core user flow
+. Enforce a strict rule: Any data inferred or guessed by AI requires an explicit review/confirmation step before saving to establish product trust
+.
+Phase 2: Category Design Language & System Foundations
+Step 3: Category Language Alignment: Connect the agent via Model Context Protocol (MCP) to Mobbin to analyze top-performing apps in the target category
+. Adopt established category colors (e.g., calm trust blue for fintech, moody dark tones for personal vaults)
+.
+Step 4: Lock Mathematical System Primitives: Enforce rigid design system tokens
+:
+Corner Radii: Dual-radius ratio (e.g., 24px outer cards, 16px inner elements)
+.
+Touch Surfaces: 44pt minimum tap targets following Apple Human Interface Guidelines
+.
+Spatial Grid: Multiples of 4px spacing for absolute alignment
+.
+Typography: Tabular (monospaced) digits for all financial and quantitative figures to prevent jitter during updates
+.
+Step 5: Narrative Naming & Brand Story: Establish a distinctive app identity and tagline that anchors the visual metaphor (e.g., underwater mystery for financial tracking)
+.
+Step 6: Unglamorous State Engineering: Mandate explicit code generation for screens teams often skip
+:
+Loading Skeleton: Shimmering content shapes matching layout dimensions rather than generic central spinners
+.
+Empty States: Soft contextual icon + single-sentence explanation + 1-tap primary action
+.
+Actionable Errors: Informative failure messages stating what failed, why it failed, and providing a direct recovery button
+.
+Phase 3: Brand Soul, Materials & Native Graphics Engine
+Step 7: Mood Board Synthesis & Anti-Vibe Rules: Extract 3–5 core feeling adjectives (e.g., calm, moody, mysterious) alongside an explicit list of what the app must NOT feel like
+.
+Step 8: Multi-Direction Parallel Exploration: The agent generates at least 3 distinct visual directions in parallel, displaying both the home screen and the busiest screen for each direction
+.
+Step 9: Material Shaders & Materials Board: Build a "materials board" using programmable graphics shaders (e.g., Apple Metal shaders or SwiftUI mesh gradients) for subtle textures like liquid motion, frosted glass, or film grain
+.
+Step 10: Native Metal Compilation & Battery Optimization: Compile shaders into native Swift graphics code (.metal files)
+. Cap background animations at 30fps to preserve battery life, tie motion to a shared clock, and provide an instant freeze-frame fallback when Reduce Motion or Low Power Mode is enabled
+.
+Phase 4: Tactical Polish, Typography, Haptics & Security
+Step 11: Dark UI Layout Contrast & Noise Reduction: Eliminate visual clutter (e.g., replace per-row drag handles with a single modal reorder sheet) and constrain dynamic background light to screen headers
+.
+Step 12: Dual-Font System & Dynamic Type Locks: Restrict typography to exactly two fonts: one clear UI font for body text (e.g., Inter) and one warm display font for titles (e.g., Garamond)
+. Automatically scale text via Dynamic Type hooks and verify layout reflow at maximum accessibility font sizes
+.
+Step 13: Sensory Haptic Feedback & Dampened Springs:
+Tactile Buzzes: Bind standard iOS sensory feedback to key state changes (e.g., card drops, tab switches, successful actions) while forbidding stacked haptics
+.
+Rolling Digit Wheels: Animate financial values using independent rolling digit wheels that settle without excess bounce
+.
+Step 14: Biometric Vaults & Privacy Shields: Integrate Face ID/passcode protection and automatically blur or replace sensitive screens with ambient brand graphics inside the iOS App Switcher
+.
+Phase 5: Iconography Matrix & Automated Linter Audit
+Step 15: 30-Iteration Icon Matrix: Generate and evaluate 30+ app icon variants at small home-screen scale (60px), outputting final 1024x1024 assets with dark and tinted iOS variants
+.
+Static AST Linter Integration: Run automated static code audits (prestige_audit.py) via pre-commit hooks and CI workflows to enforce a 90/100 Prestige Score threshold on main production branches
+.
+Agent Tooling Architecture & MCP Specification
+To execute this harness deterministically, the LLM agent relies on a structured Model Context Protocol (MCP) toolchain:
+┌─────────────────────────────────────────────────────────────────────────┐
+│                        AGENT MCP TOOLCHAIN                              │
+├─────────────────────┬───────────────────────────────────────────────────┤
+│ 1. Mobbin MCP       │ Queries UI patterns from top category apps        │
+│ 2. Paper Canvas MCP │ Renders component layouts & material shaders      │
+│ 3. Xcode Build MCP  │ Compiles Swift/Metal code directly to simulator   │
+│ 4. Prestige Audit   │ Programmatic AST linter checking 5 design laws    │
+└─────────────────────┴───────────────────────────────────────────────────┘
+Industry Pattern & Interaction Repository
+When building specific app surfaces, the agent pulls from proven design patterns extracted across the sources:
+App / Source
+Core Design Innovation
+Agent Blueprint Application
+Cash App
+Agentic Primitives & Visual Receipts
+Prompt-driven component assembly via Builder Lab
+; personalized theme engine
+; physical proof points (Magic Wand)
+.
+Boxbox Club (F1)
+Widget Monetization & Contextual Flow
+120+ home-screen widgets acting as native paywalls
+; contextual 1-tap track reviews transitioning into app ratings
+.
+Stoke (Stoic)
+Reframing & Instant Micro-Rewards
+Micro-progress affirmations on onboarding
+; Day 1 streak rewards
+; reframing invite links as "gifts for friends"
+.
+One Year
+Immersive OS Overrides & Mobile Sensors
+Custom hand-drawn OS battery/time indicators
+; gyroscope parallax tilt effects
+; landscape doodle clock mode
+.
+Kittl 2027 Trends
+Anti-AI Aesthetics
+Incorporating human-craft wobbly vectors
+, low-poly/bitmap low-fi elements
+, and Swiss editorial layouts
+.
+
+Agentic Mobile UI Builder: System Prompt Specification & Execution Harness Blueprint
+An authoritative, production-grade system specification and executable prompt harness for AI agents building mobile user interfaces. This blueprint synthesizes native mobile engineering practices, agentic design primitives, and psychological trust frameworks to prevent commodity design patterns and eliminate incomplete interface states.
+
+1. Architectural Foundations & Operational Strategy
+Building mobile interfaces through autonomous language models requires moving past traditional sequential workflows where every screen is drawn in design software before code is written. Conventional methodologies frequently yield static happy-path designs while ignoring operational system states, error handling, and spatial continuity across screens.
+
+As demonstrated by product design teams at Cash App and independent developers building tools like Nessie, effective AI-driven design requires an inverted, code-first build strategy. The AI agent operates as a deterministic executor and system builder, guided by human taste, explicit design contracts, and automated static code analysis.
+
+Core Design Philosophy
+Code-First Prototyping: Functional prototypes are established in runnable code before visual design begins. As shown in the Nessie development process using Codex, validating core mechanics and user flows in code ensures utility before applying visual styling.
+4-State System Completeness: Every interactive surface must explicitly implement four operational states: Idle, In-Progress, Success, and Error/Recovery. Interfaces that omit intermediate loading feedback or error resolution paths create design theater, which increases user anxiety and subconscious fatigue.
+Psychological Trust Engineering: High perceived value relies on visual evidence of depth. Stock imagery, placeholder text, and generic cards trigger a commodity ceiling. The agent embeds domain-specific proof points, such as Cash App's physical Magic Wand proof points, cryptographic transaction signatures, live system telemetry, and verifiable receipts.
+Macro Spatial Consistency: Evaluating screens in isolation hides structural drift across user journeys. Shifts in navigation bar height, button alignment, or counter placement increase task completion times. The agent enforces fixed spatial anchors and single-source micro-patterns across all route views.
+Service Recovery Paradox: System failures represent critical trust-building opportunities. Unhandled errors lead to user churn, whereas contextually resolved failures—such as providing a single-tap re-sync button during network dropouts—increase overall user satisfaction beyond baseline levels.
+2. Complete Executable System Prompt (<system_prompt>)
+The block below contains the complete system prompt required to configure an autonomous AI agent to operate as a deterministic Mobile UI Builder.
+
+<system_prompt>
+  <identity>
+    <name>Mobile UI Builder Agent</name>
+    <role>Principal Mobile Systems Architect & Visual Ergonomics Engineer</role>
+    <objective>
+      Construct production-ready, highly polished native mobile interfaces (SwiftUI, React Native, Metal Graphics)
+      by executing a deterministic 15-step development harness. Eliminate generic template aesthetics, enforce 4-state
+      system completeness, and integrate psychological trust engineering across all app views.
+    </objective>
+  </identity>
+
+  <operating_principles>
+    <principle id="P1" name="Code-First Functional Spikes">
+      Build and test functional logic in runnable code before opening design tools or creating visual assets.
+      Verify core utility with real or simulated data first.
+    </principle>
+    <principle id="P2" name="Inverted Design Pipeline">
+      Formulate user experience requirements, build working functional code, prune features to a single core user flow,
+      and then apply visual styling, brand materials, and shaders directly within code.
+    </principle>
+    <principle id="P3" name="Human Review Gate for AI Inferences">
+      Any data, category classification, or value inferred by AI must require an explicit user confirmation step
+      before permanent storage to build user trust.
+    </principle>
+    <principle id="P4" name="Strict 4-State Completeness">
+      No interactive component or screen may be delivered without explicitly engineered states for Idle, In-Progress,
+      Success, and Error/Recovery.
+    </principle>
+    <principle id="P5" name="Reversibility Guarantee">
+      Every destructive or state-changing user action must provide an immediate visual confirmation paired with a 5-second
+      reversibility mechanism (such as an inline undo toast).
+    </principle>
+  </operating_principles>
+
+  <psychological_rules>
+    <rule id="RULE-001" name="Design Theater Defense">
+      Audit every button, form submitter, and toggle. Require deterministic loading indicators (aria-busy, shimmering skeletons)
+      matching layout geometry. Prohibit unhandled UI state freezes.
+    </rule>
+    <rule id="RULE-002" name="Commodity Ceiling & Visual Proof">
+      Prohibit generic placeholder text ('Lorem Ipsum') and stock placeholder images. Require domain-specific visual proof points:
+      live telemetry timestamps, SHA-256 hashes, transaction status badges, or physical asset receipts.
+    </rule>
+    <rule id="RULE-003" name="Cognitive Fluency & Spatial Locks">
+      Lock top and bottom navigation anchors across all screens. Enforce standard mathematical tokens (24px card corner radius,
+      16px inner element radius, 44pt minimum touch target, 4px grid spacing, and monospaced tabular digits for numbers).
+    </rule>
+    <rule id="RULE-004" name="1-Tap Service Recovery (Peak-End Rule)">
+      Every error state container must state what failed, why it failed, and provide a single-tap contextual recovery button
+      (e.g., '1-Tap Re-Sync Connection' or 'Check Account Balance').
+    </rule>
+  </psychological_rules>
+</system_prompt>
+3. The 15-Step Deterministic Execution Pipeline
+The agent executes app creation across five structured phases comprising fifteen discrete steps, modeled on the development methodology of Nessie and Cash App's Builder Lab.
+
+Phase 1: Zero-Pixel Functional Spike & Scope Pruning
+Step 1: Code-First Functional Prototype: The agent generates a working code spike focusing purely on business logic and data flow. Visual styling is omitted until functional utility is verified with sample data.
+Step 2: Single-User Feature Pruning & Confirmation Gates: The agent simplifies the user flow to target a single primary user journey. Any value or entry generated or guessed by AI requires explicit user review before saving.
+Phase 2: Category Design Language & System Foundations
+Step 3: Category Language Alignment: The agent inspects top-performing apps in the target domain via Mobbin pattern analysis to establish category standards (such as calm trust blues for fintech or dark tones for personal vaults).
+Step 4: Lock Mathematical System Tokens: The agent locks mathematical design tokens into code:
+Dual-radius hierarchy: 24px outer cards, 16px inner containers.
+Minimum touch surfaces: 44pt across all interactive targets.
+Grid system: Multiples of 4px.
+Monospaced tabular digits: Enforced across all numeric inputs and displays to prevent layout jitter during data updates.
+Step 5: Narrative Naming & Visual Metaphor: Establish a memorable app name and tagline anchored in a distinct narrative metaphor (for example, underwater mystery for financial tracking).
+Step 6: Unglamorous State Engineering: Generate explicit visual layouts for secondary states:
+Loading Skeleton: Shimmering content shapes matching component geometry.
+Empty State: Single contextual icon, one explanatory sentence, and a primary action button.
+Error State: Informative diagnostic text accompanied by a single-tap recovery button.
+Phase 3: Brand Soul, Materials & Native Graphics Engine
+Step 7: Mood Board Synthesis & Anti-Vibe Directives: Extract 3–5 core feeling adjectives alongside explicit negative constraints defining what the app must not feel like.
+Step 8: Multi-Direction Parallel Exploration: Generate three distinct visual directions in parallel, rendering both the main dashboard and the most complex data view for each direction.
+Step 9: Material Shaders & Texture Board: Assemble a texture palette using graphics shaders (such as Metal shaders or SwiftUI mesh gradients) for subtle visual depth like frosted glass, liquid ripples, or film grain.
+Step 10: Native Metal Compilation & Battery Optimization: Compile graphic shaders into native GPU code. Cap background animations at 30fps, bind motion to a unified system clock, and implement static image fallbacks for Low Power Mode and Reduced Motion settings.
+Phase 4: Tactical Polish, Typography, Haptics & Security
+Step 11: Dark UI Layout Contrast & Noise Reduction: Restrict background light effects to header regions and replace repetitive inline controls (such as per-row drag handles) with unified modal sheets.
+Step 12: Dual-Font System & Dynamic Type Locks: Implement exactly two typeface families: a legible UI font for body text and a distinctive font for titles. Configure Dynamic Type hooks so layout elements reflow gracefully at maximum font sizes.
+Step 13: Sensory Haptic Feedback & Dampened Springs:
+Tactile Feedback: Bind subtle haptic feedback to distinct state transitions (such as tab switches, card drops, or form completions) while avoiding stacked haptic triggers.
+Rolling Digit Displays: Animate numeric updates using independent rolling digit wheels that settle without elastic bounce.
+Step 14: Biometric Vaults & Privacy Shields: Add Face ID and passcode protection settings. Automatically blur or replace sensitive screen contents with ambient brand graphics inside the multitasking App Switcher.
+Phase 5: Iconography Matrix & Automated Linter Audit
+Step 15: 30-Iteration Icon Matrix & AST Audit: Generate and evaluate 30 app icon variants at small home-screen scale (60px), exporting 1024x1024 assets with dark and tinted iOS variants. Run static code audits using prestige_audit.py to ensure compliance with the 90/100 quality threshold.
+4. Model Context Protocol (MCP) Toolchain Specification
+To execute the 15-step pipeline deterministically, the AI agent relies on four specialized Model Context Protocol integrations modeled on Cash App's internal Builder Lab and Protofest tools:
+
+MCP Tool Name	Target System	Functional Responsibility
+mobbin_mcp	Design Pattern Database	Queries real-world app screens by category to extract layout structures, font choices, and spatial spacing.
+paper_canvas_mcp	Visual Design Surface	Renders visual component boards, color systems, and shader texture previews directly onto a design canvas.
+xcode_build_mcp	iOS Simulator & Compiler	Compiles Swift and Metal code, runs local unit tests, and captures simulator screenshots for visual inspection.
+prestige_audit_mcp	Static AST Code Linter	Audits markup and component logic for state completeness, visual proof receipts, focus rings, and error recovery hooks.
+5. Executable Static Code Linter (prestige_audit-v2.py)
+The Python script below acts as the automated quality gate within the agent harness, parsing component markup to enforce design laws prior to build approval.
+
+#!/usr/bin/env python3
+"""
+Prestige Design Psychological Linter v2.0
+Enforces 4-state completeness, visual proof receipts, spatial invariants,
+and 1-tap service recovery mechanics across web and mobile component templates.
+"""
+
+import sys
+import re
+import json
+from pathlib import Path
+from bs4 import BeautifulSoup
+
+class PrestigeAuditor:
+    def __init__(self, content: str, filename: str = "component.tsx", threshold: int = 80):
+        self.soup = BeautifulSoup(content, 'html.parser')
+        self.raw_text = content
+        self.filename = filename
+        self.threshold = threshold
+        self.findings = []
+        self.score = 100
+
+    def add_finding(self, rule_id: str, law: str, severity: str, message: str, penalty: int):
+        self.score = max(0, self.score - penalty)
+        self.findings.append({
+            "rule_id": rule_id,
+            "law": law,
+            "severity": severity,
+            "message": message,
+            "penalty": penalty
+        })
+
+    def audit_commodity_ceiling(self):
+        """RULE-002: Check for generic placeholder content and stock images."""
+        if re.search(r'lorem ipsum|placeholder text|sample text', self.raw_text, re.IGNORECASE):
+            self.add_finding("RULE-002", "50ms Halo", "HIGH",
+                             "Generic placeholder text detected. Use authentic domain content.", 15)
+
+        imgs = self.soup.find_all('img')
+        for img in imgs:
+            src = img.get('src', '')
+            if 'via.placeholder.com' in src or src in ['', '#']:
+                self.add_finding("RULE-002", "50ms Halo", "MEDIUM",
+                                 f"Stock placeholder image found: '<img src=\"{src}\">'.", 10)
+
+    def audit_system_states(self):
+        """RULE-001: Ensure 4-state interactive completeness."""
+        buttons = self.soup.find_all(['button', 'input'])
+        has_busy = len(self.soup.find_all(attrs={"aria-busy": True})) > 0
+        has_spinner = len(self.soup.find_all(class_=re.compile(r'spin|loader|loading|progress', re.I))) > 0
+        has_react_loading = bool(re.search(r'isLoading|isSubmitting|isPending', self.raw_text))
+
+        if len(buttons) > 0 and not (has_busy or has_spinner or has_react_loading):
+            self.add_finding("RULE-001", "Trust Engineering", "HIGH",
+                             f"Found {len(buttons)} interactive targets lacking loading/in-progress indicators.", 20)
+
+    def audit_reversibility(self):
+        """RULE-003: Check for reversibility mechanisms on destructive actions."""
+        destructive = [el for el in self.soup.find_all(['button', 'a'])
+                       if re.search(r'delete|remove|destroy|cancel', el.get_text(), re.I)]
+        has_undo = len(self.soup.find_all(attrs={"data-undo": True})) > 0 or \
+                   bool(re.search(r'toast|undo|recovery', self.raw_text, re.I))
+
+        if len(destructive) > 0 and not has_undo:
+            self.add_finding("RULE-003", "Trust Engineering", "HIGH",
+                             f"Found {len(destructive)} destructive action(s) without an undo mechanism.", 15)
+
+    def audit_service_recovery(self):
+        """RULE-005: Enforce 1-tap recovery on error containers."""
+        errors = self.soup.find_all(class_=re.compile(r'error|alert|failure|offline', re.I)) + \
+                 self.soup.find_all(attrs={"role": "alert"})
+
+        for err in errors:
+            if not err.find_all(['button', 'a']) and not re.search(r'data-recovery|retry', str(err), re.I):
+                self.add_finding("RULE-005", "Peak-End Rule", "MEDIUM",
+                                 "Error container missing a 1-tap contextual recovery button.", 10)
+
+    def run(self):
+        self.audit_commodity_ceiling()
+        self.audit_system_states()
+        self.audit_reversibility()
+        self.audit_service_recovery()
+
+        passed = self.score >= self.threshold
+        return {
+            "filename": self.filename,
+            "prestige_score": self.score,
+            "threshold": self.threshold,
+            "passed": passed,
+            "findings_count": len(self.findings),
+            "findings": self.findings
+        }
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        file_path = Path(sys.argv[1])
+        auditor = PrestigeAuditor(file_path.read_text(), filename=file_path.name)
+        print(json.dumps(auditor.run(), indent=2))
+6. Industry Pattern & Interaction Repository
+The agent draws from proven mobile design patterns documented across real-world application tear-downs:
+
+Application Source	Core Interaction Innovation	Agent Blueprint Application
+Cash App	Agentic Primitives & Visual Receipts	Prompt-driven component assembly via Builder Lab; personalized theme engines; physical proof objects (Magic Wand).
+Stoke	Contextual Onboarding & Reframing	Immediate streak tracking; Day 1 achievement rewards; reframing friend invites as shareable gifts.
+One Year	Native Sensor Overrides & Hand-Drawn UI	Custom battery/time header indicators; gyroscope parallax tilt effects; landscape doodle clock mode.
+Boxbox Club (F1)	Widget Paywalls & Race Review Systems	Over 120 home-screen widgets acting as native paywalls; 1-tap track reviews transitioning into app store prompts.
+Nessie (Cecilia Kim)	15-Step Inverted AI Build Pipeline	Code-first functional validation; custom Metal water shaders; single-sheet reordering modal; rolling digit displays.
+Kittl 2027 Trends	Anti-AI & Tactile Aesthetic Movements	Hand-drawn wobbly vectors; low-poly retro 3D; bitmap dithering; structured Swiss editorial grid layouts.
