@@ -73,6 +73,12 @@ def main(argv=None):
     audit.add_argument("--json", action="store_true")
     audit.add_argument("--strict", action="store_true", help="exit nonzero if not passing")
 
+    fix = sub.add_parser("fix", help="opt-in class-level fix suggestions for the states lane "
+                                     "(dry-run default; --write requires git-tracked files)")
+    fix.add_argument("file")
+    fix.add_argument("--write", "-w", action="store_true",
+                     help="apply the suggested class-level fixes in place (file must be git-tracked)")
+
     critique = sub.add_parser("critique", help="run a seven-lens deterministic-first interface critique")
     critique.add_argument("file")
     critique.add_argument("--css", default=None)
@@ -550,6 +556,21 @@ def main(argv=None):
         print(_fmt(rep, args.file, args.json))
         if args.strict and not rep.passed:
             sys.exit(1)
+    elif args.cmd == "fix":
+        from .autofix import fix_file
+
+        try:
+            report, diff = fix_file(Path(args.file), write=args.write)
+        except ValueError as exc:
+            parser.error(str(exc))
+        out = [f"Prestige fix - {report.filename}",
+               f"Class-level suggestions applied: {report.fixes_applied} "
+               f"({'written in place' if args.write and report.fixes_applied else 'dry-run - pass --write to apply'})"]
+        out += ["  FIX " + f for f in report.fixes]
+        out += ["  SUGGEST " + s for s in report.suggestions]
+        if report.fixes_applied:
+            out += ["", "Diff summary:", diff]
+        _print("\n".join(out))
     elif args.cmd == "install":
         from .adapters import install
 
