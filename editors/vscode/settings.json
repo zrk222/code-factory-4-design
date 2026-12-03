@@ -1,0 +1,16 @@
+{
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll": "explicit"
+  },
+  "emmet.includeLanguages": {
+    "javascript": "javascriptreact",
+    "typescript": "typescriptreact"
+  },
+  "files.associations": {
+    "*.html": "html",
+    "*.jsx": "javascriptreact",
+    "*.tsx": "typescriptreact"
+  },
+  "//": "Reserved for a future Prestige VS Code extension (none exists today): prestigeDesign.autoFixOnSave, prestigeDesign.autofixPath, prestigeDesign.auditPath. Do not document or advertise auto-fix-on-save; fixes are explicit, user-invoked runs of `prestige fix` only."
+}
