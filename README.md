@@ -277,3 +277,7 @@ criterion, its score and threshold, and the unchanged overall verdict.
 ## Habit design
 
 Install the App Habit Engineer skill with `prestige install codex --skill app-habit-engineer`. Replay your app's existing Playwright tests to audit matched journeys and attach recovery findings to the design PR report. Use `prestige habit-remediate` for JSX/TSX structural repairs and `prestige brief --components` to design with the app's own components. [Commands and example](docs/HABIT_ENGINEER.md)
+
+## Mobile UI builder
+
+Install the Prestige Mobile UI Builder skill with `prestige install codex --skill mobile-ui-builder`. It is a deterministic execution harness for AI agents building native mobile interfaces (SwiftUI, React Native/Expo): a 15-step pipeline that enforces the 4 Prestige pillars (commodity ceiling, design-theater defense, macro spatial consistency, service recovery) with a static linter quality gate, plus reference component libraries for both stacks in `references/`. The packaged linter lives at `prestige_design/skills/mobile-ui-builder/tools/prestige_audit-v2.py`; the canonical in-repo gate is the `prestige states` lane (see docs/PRESTIGE_STATES.md).

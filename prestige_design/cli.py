@@ -198,7 +198,7 @@ def main(argv=None):
     install_cmd = sub.add_parser("install", help="install the skill into an agent")
     install_cmd.add_argument("agent")
     install_cmd.add_argument("--root", default=".")
-    install_cmd.add_argument("--skill", choices=("prestige-design", "app-habit-engineer"),
+    install_cmd.add_argument("--skill", choices=("prestige-design", "app-habit-engineer", "mobile-ui-builder"),
                              default="prestige-design")
 
     habit = sub.add_parser("habit-audit", help="audit a six-step habit journey contract")
