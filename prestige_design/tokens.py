@@ -217,31 +217,38 @@ def report_tokens(html: str, design: Path | None, css: str = "") -> dict:
 def verify_tokens(html: str, design: Path, css: str = "") -> dict:
     try:
         contract = load_contract(design)
-    except ValueError as error:
+    except (FileNotFoundError, ValueError) as error:
+        failure = FailureClass.CONTRACT_MISSING if isinstance(error, FileNotFoundError) else FailureClass.CONTRACT_INVALID
         return {
             "schema": "factory.challenge.v1", "brick": "prestige", "stage": "design_tokens",
             "passed": False, "baseline_passed": False, "mutants_total": 0, "mutants_killed": 0,
-            "mutations": [], "dominant_failure_class": FailureClass.CONTRACT_INVALID.value,
+            "mutations": [], "dominant_failure_class": failure.value,
             "evidence": str(error), "scope": "mutates every token exercised by the supplied page",
+            "suggested_repair": "Add or repair DESIGN.md, then rerun prestige verify-tokens.",
         }
     baseline = lint_tokens(html, contract, css)
-    exercised = [item for item in baseline if item.passed]
+    exercised = dict.fromkeys((item.group, item.value) for item in baseline if item.passed)
     mutations = []
-    for item in exercised:
+    for group, value in exercised:
         mutated = {key: list(values) for key, values in contract.items()}
-        mutated[item.group].remove(item.value)
+        mutated[group].remove(value)
         caught = any(
-            not result.passed and result.value == item.value and result.group == item.group
+            not result.passed and result.value == value and result.group == group
             for result in lint_tokens(html, mutated, css)
         )
-        mutations.append({"token": item.value, "group": item.group, "killed": caught,
+        mutations.append({"token": value, "group": group, "killed": caught,
                           "failure_class": None if caught else FailureClass.HOLLOW_TOKEN.value})
-    unique = {(item["token"], item["group"]): item for item in mutations}
-    mutations = list(unique.values())
+    baseline_passed = all(item.passed for item in baseline)
+    empty_proof = {
+        "dominant_failure_class": FailureClass.HOLLOW_TOKEN.value,
+        "evidence": "The supplied page and styles exercise no literal DESIGN.md token values.",
+        "suggested_repair": "Supply the page's built CSS with --css, or select a page with auditable token values.",
+    } if baseline_passed and not mutations else {}
     return {
         "schema": "factory.challenge.v1", "brick": "prestige", "stage": "design_tokens",
-        "passed": not any(not item.passed for item in baseline) and bool(mutations) and all(item["killed"] for item in mutations),
-        "baseline_passed": not any(not item.passed for item in baseline),
+        "passed": baseline_passed and bool(mutations) and all(item["killed"] for item in mutations),
+        "baseline_passed": baseline_passed,
         "mutants_total": len(mutations), "mutants_killed": sum(item["killed"] for item in mutations),
         "mutations": mutations, "scope": "mutates every token exercised by the supplied page",
+        **empty_proof,
     }

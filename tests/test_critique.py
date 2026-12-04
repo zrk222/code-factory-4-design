@@ -70,6 +70,18 @@ def test_heuristics_carry_bounded_confidence_and_never_block_alone():
     assert result["passed"] is True
 
 
+@pytest.mark.parametrize(("css", "needs_work"), [
+    (".hero h1, h2.title{line-height:1.12}", False),
+    (".hero h1, p{line-height:1.2}", True),
+    ("p{line-height:1.25 !important}", True),
+    ("p{line-height:1.25rem}", False),
+])
+def test_tight_leading_does_not_treat_heading_only_rules_as_prose(css, needs_work):
+    result = critique_html(GOOD_HTML, css)
+    codes = {item["code"] for item in result["findings"]}
+    assert ("TYPE_LEADING_TIGHT" in codes) is needs_work
+
+
 def test_missing_contracts_are_explicit_and_not_invented():
     result = critique_html(GOOD_HTML)
     assert [item["status"] for item in result["contracts"]] == ["missing", "missing", "missing"]

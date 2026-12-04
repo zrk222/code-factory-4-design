@@ -18,10 +18,15 @@
     nav a{color:var(--ink);text-decoration:none;transition:color .3s ease}
     nav a:hover{color:var(--trust)}
     /* ONE primary CTA style, isolated by the accent color (Von Restorff) */
-    .btn-primary{background:var(--accent);color:#1a1205;border:none;border-radius:var(--radius);
-         padding:1rem 1.8rem;font-size:1.05rem;font-weight:700;cursor:pointer;
-         transition:all .3s ease;box-shadow:0 4px 14px rgba(245,158,11,.35)}
+    .btn-primary{justify-self:center;display:inline-flex;align-items:center;min-height:44px;
+         background:var(--accent);color:#1a1205;border:none;border-radius:var(--radius);
+         padding:1rem 1.8rem;font-size:1.05rem;font-weight:700;cursor:pointer;text-decoration:none;
+         transition:transform .3s ease,box-shadow .3s ease;box-shadow:0 4px 14px rgba(245,158,11,.35)}
     .btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(245,158,11,.45)}
+    .btn-submit{min-height:44px;padding:.75rem 1.25rem;border:1px solid var(--trust);
+         border-radius:var(--radius);background:var(--paper);color:var(--trust);font:inherit;font-weight:700;cursor:pointer}
+    .btn-submit:hover{background:var(--trust);color:var(--paper)}
+    .btn-primary:focus-visible,.btn-submit:focus-visible{outline:3px solid var(--trust);outline-offset:4px}
     .btn-secondary{background:transparent;color:var(--trust);border:none;font-weight:600;cursor:pointer;text-decoration:underline}
     .hero{display:grid;gap:1.4rem;padding:8vw 0;text-align:center}
     .hero h1{font-size:clamp(2.3rem,5vw,3.7rem);line-height:1.12;margin:0;max-width:20ch;margin-inline:auto}
@@ -62,14 +67,12 @@
   <nav>
     <strong>Prestige</strong>
     <div class="links"><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#proof">Reviews</a></div>
-    <button class="btn-primary disabled:opacity-50 disabled:cursor-not-allowed">Start my free trial</button>
-    <span class="loading-spinner" aria-busy="true" hidden>Starting your trial</span>
   </nav>
 
   <header class="wrap hero">
     <h1>You'll earn a customer's trust in 50 milliseconds. Make them count.</h1>
     <p>The proven design system that turns first impressions into paying customers — free to start, no credit card.</p>
-    <button class="btn-primary focus:ring-2 focus:ring-blue-500 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">Get my free audit now</button>
+    <a class="btn-primary" href="#pricing">See my launch price</a>
     <p class="reassure">🔒 Secure &amp; verified · Join 12,000+ founders · No credit card required</p>
     <div class="hero-media">
       <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&amp;fit=crop&amp;w=1600&amp;q=85" width="1600" height="1067" referrerpolicy="no-referrer" alt="Bright modern workspace conveying a calm, premium, trustworthy brand">
@@ -100,7 +103,8 @@
     <form>
       <input type="email" placeholder="you@company.com" required aria-label="Email address">
       <div class="price-line"><span>Total today (incl. all fees &amp; tax)</span><strong>$99.00</strong></div>
-      <button class="btn-primary" type="submit">Claim my launch price</button>
+      <button class="btn-submit" type="submit">Claim my launch price</button>
+      <span class="loading-spinner" aria-busy="true" hidden>Submitting your request</span>
       <p class="reassure" style="text-align:center">🔒 Encrypted &amp; verified · 30-day money-back guarantee · guest checkout</p>
     </form>
     <p><button class="btn-secondary">Maybe later</button></p>
