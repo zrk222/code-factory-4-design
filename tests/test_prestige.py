@@ -452,6 +452,70 @@ def test_verify_tokens_kills_every_exercised_token(tmp_path):
     assert report["mutants_total"] == report["mutants_killed"] == 5
 
 
+def test_verify_tokens_replays_each_distinct_group_value_once(tmp_path, monkeypatch):
+    from prestige_design import tokens
+
+    design = tokens.write_template(tmp_path / "DESIGN.md")
+    html = "<style>" + ".card{padding:8px;border-radius:8px}" * 128 + "</style>"
+    lint = tokens.lint_tokens
+    observed = []
+
+    def observe_lint(html, contract, css):
+        observed.append((tuple(contract["spacing"]), tuple(contract["radius"])))
+        return lint(html, contract, css)
+
+    monkeypatch.setattr(tokens, "lint_tokens", observe_lint)
+    report = tokens.verify_tokens(html, design)
+    assert report["passed"]
+    assert [(item["group"], item["token"]) for item in report["mutations"]] == [
+        ("spacing", "8px"), ("radius", "8px"),
+    ]
+    assert len(observed) == 3
+    assert "8px" not in observed[1][0] and "8px" in observed[1][1]
+    assert "8px" in observed[2][0] and "8px" not in observed[2][1]
+
+
+def test_standalone_token_proof_explains_block_and_recovers_with_css(tmp_path):
+    import json
+    from prestige_design.tokens import write_template
+
+    design = tmp_path / "DESIGN.md"
+    page = tmp_path / "page.html"
+    page.write_text("<main><h1>Review orders</h1></main>", encoding="utf-8")
+    receipt = tmp_path / "challenge.json"
+    cli = [sys.executable, "-m", "prestige_design.cli"]
+    challenge = [*cli, "verify-tokens", str(page), "--design", str(design), "--out", str(receipt)]
+    missing = subprocess.run(challenge, capture_output=True, text=True)
+    assert missing.returncode == 1
+    assert json.loads(missing.stdout)["dominant_failure_class"] == "contract_missing"
+    assert not missing.stderr
+
+    write_template(design)
+    blocked = subprocess.run(challenge, capture_output=True, text=True)
+    assert blocked.returncode == 1
+    payload = json.loads(blocked.stdout)
+    assert payload["dominant_failure_class"] == "hollow_token"
+    assert payload["mutants_total"] == 0
+    assert "--css" in payload["suggested_repair"]
+    assert json.loads(receipt.read_text(encoding="utf-8"))["suggested_repair"] == payload["suggested_repair"]
+
+    report = [*cli, "report", str(page), "--design", str(design),
+              "--out-dir", str(tmp_path / "proof"), "--json"]
+    blocked_report = subprocess.run(report, capture_output=True, text=True)
+    assert blocked_report.returncode == 1
+    issues = json.loads(blocked_report.stdout)["issues"]
+    assert [(item["id"], item["suggested_repair"]) for item in issues] == [
+        ("P-DESIGN-NO-EXERCISED-TOKENS", payload["suggested_repair"]),
+    ]
+    css = tmp_path / "page.css"
+    css.write_text("main{padding:8px}", encoding="utf-8")
+    repaired = subprocess.run([*report, "--css", str(css)], capture_output=True, text=True)
+    assert repaired.returncode == 0
+    proof = json.loads(repaired.stdout)
+    assert proof["passed"]
+    assert proof["mutation"]["mutants_killed"] == 1
+
+
 def test_verify_tokens_refuses_to_certify_an_off_token_baseline(tmp_path):
     from prestige_design.tokens import verify_tokens, write_template
 

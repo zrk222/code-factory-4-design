@@ -269,6 +269,10 @@ def proof_report(page: Path, design: Path, *, css: Path | None = None, root: Pat
                 f"Removing exercised {item['group']} token {item['token']} did not create a failing finding.",
                 value=item["token"], design=design, root=root, page=page,
             ))
+    if mutation.get("dominant_failure_class") == "hollow_token" and not mutation["mutations"]:
+        issues.append(_finding("P-DESIGN-NO-EXERCISED-TOKENS", "proof", "blocking", "hollow_token",
+                               mutation["evidence"], page=page)
+                      | {"suggested_repair": mutation["suggested_repair"]})
     render = None
     if render_receipt:
         try:
