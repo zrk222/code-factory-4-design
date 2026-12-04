@@ -283,11 +283,19 @@ def _typography(style: str) -> list[CritiqueFinding]:
             "Use at least 16px for body and form-control text; reserve smaller sizes for nonessential labels.",
             {"minimum_font_px": min(sizes), "threshold_px": 16},
         ))
-    line_heights = [float(value) for value in re.findall(r"line-height\s*:\s*(\d+(?:\.\d+)?)(?!\s*(?:px|rem|em|%))", style, re.I)]
+    def without_heading_rules(match: re.Match[str]) -> str:
+        selectors = match.group(1).split(",")
+        heading = r"(?:^|[\s>+~])h[1-6](?:[.#][\w-]+)*\s*$"
+        return "" if all(re.search(heading, selector, re.I) for selector in selectors) else match.group()
+
+    prose_style = re.sub(r"([^{}]+)\{([^{}]+)\}", without_heading_rules, style)
+    line_heights = [float(value) for value in re.findall(
+        r"\bline-height\s*:\s*(\d+(?:\.\d+)?)(?=\s*(?:!important\s*)?(?:[;}\n]|$))", prose_style, re.I,
+    )]
     if line_heights and min(line_heights) < 1.5:
         findings.append(_finding(
             "typography", "TYPE_LEADING_TIGHT", "P2", "deterministic",
-            f"The smallest unitless line height is {min(line_heights):g}.",
+            f"The smallest unitless line height outside heading-only rules is {min(line_heights):g}.",
             "Tight leading reduces paragraph legibility.",
             "Use a unitless body line-height of at least 1.5.",
             {"minimum_line_height": min(line_heights), "threshold": 1.5},

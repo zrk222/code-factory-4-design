@@ -16,6 +16,17 @@ def test_premium_template_passes_all_laws():
     assert all(v >= 80 for v in r.scores.values())
     assert not r.hard_failures
 
+
+def test_premium_template_primary_link_routes_to_the_pricing_form():
+    from bs4 import BeautifulSoup
+    from prestige_design.critique import critique_html
+
+    page = BeautifulSoup(GOOD, "html.parser")
+    primary, = page.select(".btn-primary")
+    assert primary.name == "a" and primary["href"] == "#pricing"
+    assert page.select_one("#pricing form button[type=submit].btn-submit")
+    assert critique_html(GOOD)["strict_passed"]
+
 def test_bad_page_fails():
     r = audit_html(BAD)
     assert not r.passed and r.overall < 40
@@ -63,8 +74,7 @@ def test_hard_fail_missing_alt_blocks_ship():
 
 def test_aesthetics_never_mask_major_flaw():
     # a visually perfect page with a broken (unlabeled) primary action must still fail
-    perfect_but_broken = GOOD.replace('<button class="btn-primary" type="submit">Claim my launch price</button>',
-                                      '<button class="btn-primary" type="submit"></button>')
+    perfect_but_broken = GOOD.replace('>Claim my launch price</button>', '></button>')
     r = audit_html(perfect_but_broken)
     assert not r.passed  # the warning is enforced: function over aesthetics
 
@@ -177,8 +187,7 @@ def test_optimized_template_scores_A():
 
 def test_precision_hard_fails_on_broken_function():
     # visually rich but broken primary action must still fail
-    broken = OPT.replace('<button class="btn-primary" type="submit">Claim my launch price</button>',
-                         '<button class="btn-primary" type="submit"></button>')
+    broken = OPT.replace('>Claim my launch price</button>', '></button>')
     r = score_design(broken, workflow_key="conversion")
     assert not r.passed  # aesthetics never mask a major functional flaw
 
