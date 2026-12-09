@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -17,20 +18,21 @@ def _print(text: str) -> None:
     print(_safe(text))
 
 
+def _audit_payload(report, path):
+    return {
+        "file": str(path),
+        "overall": report.overall,
+        "passed": report.passed,
+        "scores": report.scores,
+        "attribution": report.attribution.to_dict(),
+        "hard_failures": report.hard_failures,
+        "findings": [finding.__dict__ for finding in report.findings],
+    }
+
+
 def _fmt(report, path, as_json):
     if as_json:
-        return json.dumps(
-            {
-                "file": str(path),
-                "overall": report.overall,
-                "passed": report.passed,
-                "scores": report.scores,
-                "attribution": report.attribution.to_dict(),
-                "hard_failures": report.hard_failures,
-                "findings": [f.__dict__ for f in report.findings],
-            },
-            indent=2,
-        )
+        return json.dumps(_audit_payload(report, path), indent=2)
     C = {"g": "\033[92m", "y": "\033[93m", "r": "\033[91m", "c": "\033[96m", "d": "\033[2m", "x": "\033[0m"}
     icon = {
         "pass": f"{C['g']}OK{C['x']}",
@@ -55,6 +57,60 @@ def _fmt(report, path, as_json):
     return _safe("\n".join(out))
 
 
+def _audit_directory(root, css, as_json):
+    from .adoption import IGNORED_PARTS
+
+    root = root.resolve()
+
+    def raise_walk_error(error):
+        raise error
+
+    pages = []
+    for folder, directories, names in os.walk(root, onerror=raise_walk_error):
+        directories[:] = sorted(
+            name for name in directories
+            if name not in IGNORED_PARTS
+            and not (Path(folder) / name).is_symlink()
+            and (Path(folder) / name).resolve() == Path(folder) / name
+        )
+        for name in sorted(names):
+            path = Path(folder) / name
+            if path.suffix.lower() not in {".html", ".htm"}:
+                continue
+            if path.is_symlink() or path.resolve() != path or not path.is_file():
+                continue
+            pages.append(path)
+            if len(pages) > 200:
+                raise ValueError("More than 200 HTML files. Audit a smaller directory.")
+    if not pages:
+        raise ValueError("No HTML files found. Pass an HTML file or a directory containing one.")
+    reports = [(path.relative_to(root), audit_html(path.read_text(encoding="utf-8"), css)) for path in pages]
+    passed = all(report.passed for _, report in reports)
+    if as_json:
+        print(json.dumps({"passed": passed, "files": [_audit_payload(report, path) for path, report in reports]}, indent=2))
+    else:
+        for path, report in reports:
+            print(_fmt(report, path, False))
+        _print(f"{sum(report.passed for _, report in reports)}/{len(reports)} HTML pages passed.")
+    return passed
+
+
+def _run_audit(args, parser):
+    path = Path(args.file)
+    try:
+        css = Path(args.css).read_text(encoding="utf-8") if args.css else ""
+        if path.is_dir():
+            passed = _audit_directory(path, css, args.json)
+        else:
+            report = audit_html(path.read_text(encoding="utf-8"), css)
+            print(_fmt(report, args.file, args.json))
+            passed = report.passed
+    except (OSError, ValueError) as error:
+        parser.error(f"audit: {error}")
+    if args.strict and not passed:
+        sys.exit(1)
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "--version":
@@ -67,7 +123,7 @@ def main(argv=None):
         description="Premium design audit and scaffold",
     )
     sub = parser.add_subparsers(required=True, dest="cmd")
-    audit = sub.add_parser("audit", help="score an HTML file against the five laws")
+    audit = sub.add_parser("audit", help="score an HTML file or directory against the five laws")
     audit.add_argument("file")
     audit.add_argument("--css", default=None, help="optional separate CSS file")
     audit.add_argument("--json", action="store_true")
@@ -580,12 +636,7 @@ def main(argv=None):
         return
 
     if args.cmd == "audit":
-        html = Path(args.file).read_text(encoding="utf-8")
-        css = Path(args.css).read_text(encoding="utf-8") if args.css else ""
-        rep = audit_html(html, css)
-        print(_fmt(rep, args.file, args.json))
-        if args.strict and not rep.passed:
-            sys.exit(1)
+        _run_audit(args, parser)
     elif args.cmd == "states":
         from .states_audit import audit_states
 

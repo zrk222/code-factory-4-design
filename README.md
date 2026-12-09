@@ -129,7 +129,13 @@ prestige brief PRD.md --purpose developer # opinionated design brief before UI w
 prestige audit site.html           # score the five laws + catch Horn-Effect triggers
 prestige purpose site.html --purpose developer  # opinionated purpose-fit audit
 prestige audit site.html --strict  # exit 1 if failing — use as an agent/CI gate
+prestige audit . --strict          # apply the same checks to each HTML page
 ```
+
+Directory audit reports per-page five-law scores for up to 200 local HTML
+files. It skips generated directories and links and passes only when each
+eligible page passes. `prestige states <file>` measures interaction-state
+coverage on its own scale.
 
 ## Design brief compiler
 

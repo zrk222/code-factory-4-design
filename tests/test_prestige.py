@@ -304,6 +304,66 @@ def test_design_brief_compiles_developer_psychology(tmp_path):
     assert "prestige score" in rendered
 
 
+def test_cli_audit_directory_uses_the_same_per_page_scores(tmp_path, capsys):
+    import json
+    from prestige_design.cli import main
+
+    page = tmp_path / "page.html"
+    page.write_text("<main><h1>Simple page</h1></main>", encoding="utf-8")
+    ignored = tmp_path / "node_modules"
+    ignored.mkdir()
+    (ignored / "sample.html").write_text("<p>Ignored</p>", encoding="utf-8")
+    main(["audit", str(page), "--json"])
+    expected = json.loads(capsys.readouterr().out)
+    expected["file"] = page.name
+    main(["audit", str(tmp_path), "--json"])
+    assert json.loads(capsys.readouterr().out) == {
+        "passed": expected["passed"],
+        "files": [expected],
+    }
+
+
+def test_cli_audit_empty_directory_is_a_command_error(tmp_path, capsys):
+    import pytest
+    from prestige_design.cli import main
+
+    with pytest.raises(SystemExit) as exc:
+        main(["audit", str(tmp_path), "--strict"])
+    assert exc.value.code == 2
+    assert "No HTML files found" in capsys.readouterr().err
+
+
+def test_cli_audit_directory_applies_strict_gate_to_every_page(tmp_path, capsys):
+    import json
+    import pytest
+    from prestige_design.cli import main
+
+    (tmp_path / "a.html").write_text(GOOD, encoding="utf-8")
+    (tmp_path / "b.htm").write_text(BAD, encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        main(["audit", str(tmp_path), "--json", "--strict"])
+    assert exc.value.code == 1
+    result = json.loads(capsys.readouterr().out)
+    assert not result["passed"]
+    assert [(row["file"], row["passed"]) for row in result["files"]] == [
+        ("a.html", True), ("b.htm", False)
+    ]
+
+
+def test_cli_audit_directory_rejects_over_budget_without_partial_output(tmp_path, capsys):
+    import pytest
+    from prestige_design.cli import main
+
+    for index in range(201):
+        (tmp_path / f"{index}.html").touch()
+    with pytest.raises(SystemExit) as exc:
+        main(["audit", str(tmp_path), "--json"])
+    assert exc.value.code == 2
+    output = capsys.readouterr()
+    assert "More than 200 HTML files" in output.err
+    assert not output.out
+
+
 def test_cli_brief_json(tmp_path, capsys):
     from prestige_design.cli import main
 
