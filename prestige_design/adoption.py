@@ -5,6 +5,7 @@ from collections import Counter
 from hashlib import sha256
 from html import escape
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -19,11 +20,20 @@ from .render_audit import FINDING_HELP, RENDER_SCHEMA, VIEWPORTS, route_identity
 
 SOURCE_SUFFIXES = {".css", ".scss", ".sass", ".html", ".htm", ".jsx", ".tsx", ".vue", ".svelte"}
 IGNORED_PARTS = {".git", "node_modules", "dist", "build", ".next", ".prestige", ".factory", "venv", ".venv"}
+_CSS_VAR_RE = re.compile(r"(--[\w-]+)\s*:\s*([^;}]+)")
+_CSS_PROP_RE = re.compile(r"([\w-]+)\s*:\s*([^;}]+)")
+_KEY_SLUG_RE = re.compile(r"[^a-z0-9]+")
 
 
 def _source_files(root: Path) -> list[Path]:
-    return [path for path in root.rglob("*") if path.is_file() and path.suffix.lower() in SOURCE_SUFFIXES
-            and not any(part in IGNORED_PARTS for part in path.parts)]
+    found: list[Path] = []
+    for current, dirs, filenames in os.walk(root, topdown=True):
+        dirs[:] = sorted(d for d in dirs if d not in IGNORED_PARTS)
+        base = Path(current)
+        for name in sorted(filenames):
+            if os.path.splitext(name)[1].lower() in SOURCE_SUFFIXES:
+                found.append(base / name)
+    return found
 
 
 def _group_for_property(prop: str) -> str | None:
@@ -34,7 +44,7 @@ def _group_for_property(prop: str) -> str | None:
 
 
 def _key(prefix: str, value: str, used: set[str]) -> str:
-    base = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-") or "value"
+    base = _KEY_SLUG_RE.sub("-", value.lower()).strip("-") or "value"
     candidate = f"{prefix}-{base}"
     index = 2
     while candidate in used:
@@ -52,9 +62,9 @@ def scan_contract(root: Path) -> dict:
     files = _source_files(root)
     for path in files:
         text = path.read_text(encoding="utf-8", errors="ignore")
-        for name, value in re.findall(r"(--[\w-]+)\s*:\s*([^;}]+)", text):
+        for name, value in _CSS_VAR_RE.findall(text):
             variables[name] = value.strip()
-        for prop, raw in re.findall(r"([\w-]+)\s*:\s*([^;}]+)", text):
+        for prop, raw in _CSS_PROP_RE.findall(text):
             group = _group_for_property(prop)
             if group:
                 values[group].update(_values(group, raw))
@@ -107,28 +117,55 @@ def write_scanned_contract(root: Path, out: Path, *, force: bool = False) -> dic
     return payload | {"contract_path": str(out), "scan_path": str(scan_path)}
 
 
-def _locations(root: Path, value: str, limit: int = 12) -> list[str]:
-    locations = []
+def _build_source_index(root: Path) -> list[tuple[str, list[str]]]:
+    indexed: list[tuple[str, list[str]]] = []
     for path in _source_files(root):
-        for number, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
-            if value.lower() in line.lower():
-                locations.append(f"{path.relative_to(root)}:{number}")
+        rel = str(path.relative_to(root))
+        lines = path.read_text(encoding="utf-8", errors="ignore").lower().splitlines()
+        indexed.append((rel, lines))
+    return indexed
+
+
+def _locations(
+    root: Path,
+    value: str,
+    limit: int = 12,
+    *,
+    source_index: list[tuple[str, list[str]]] | None = None,
+) -> list[str]:
+    locations = []
+    needle = value.lower()
+    entries = source_index if source_index is not None else _build_source_index(root)
+    for rel, lines in entries:
+        for number, line in enumerate(lines, 1):
+            if needle in line:
+                locations.append(f"{rel}:{number}")
                 if len(locations) >= limit:
                     return locations
     return locations
 
 
-def _definition_location(design: Path, value: str) -> str | None:
-    for number, line in enumerate(design.read_text(encoding="utf-8").splitlines(), 1):
-        if value.lower() in line.lower():
+def _definition_location(
+    design: Path, value: str, *, design_lines: list[str] | None = None
+) -> str | None:
+    needle = value.lower()
+    lines = (
+        design_lines
+        if design_lines is not None
+        else design.read_text(encoding="utf-8").lower().splitlines()
+    )
+    for number, line in enumerate(lines, 1):
+        if needle in line:
             return f"{design}:{number}"
     return None
 
 
 def _finding(issue_id: str, category: str, severity: str, failure_class: str, evidence: str,
              *, value: str | None = None, nearest: str | None = None, design: Path | None = None,
-             root: Path | None = None, page: Path | None = None) -> dict:
-    references = _locations(root, value) if root and value else []
+             root: Path | None = None, page: Path | None = None,
+             source_index: list[tuple[str, list[str]]] | None = None,
+             design_lines: list[str] | None = None) -> dict:
+    references = _locations(root, value, source_index=source_index) if root and value else []
     suggestion = None
     if failure_class == "off_token" and value and nearest:
         suggestion = f"Replace literal {value} with approved token value {nearest}."
@@ -142,7 +179,7 @@ def _finding(issue_id: str, category: str, severity: str, failure_class: str, ev
         "severity": severity,
         "failure_class": failure_class,
         "evidence": evidence,
-        "defined": _definition_location(design, value) if design and value else None,
+        "defined": _definition_location(design, value, design_lines=design_lines) if design and value else None,
         "referenced": references,
         "page": str(page) if page else None,
         "suggested_repair": suggestion,
@@ -254,20 +291,35 @@ def proof_report(page: Path, design: Path, *, css: Path | None = None, root: Pat
     lint = report_tokens(html, design, css_text)
     mutation = verify_tokens(html, design, css_text)
     issues = []
+    source_index: list[tuple[str, list[str]]] | None = None
+    design_lines: list[str] | None = None
+
+    def _ensure_indexes() -> tuple[list[tuple[str, list[str]]], list[str]]:
+        nonlocal source_index, design_lines
+        if source_index is None:
+            source_index = _build_source_index(root)
+        if design_lines is None:
+            design_lines = design.read_text(encoding="utf-8").lower().splitlines() if design.exists() else []
+        return source_index, design_lines
+
     for index, item in enumerate(lint["findings"], 1):
         failure = item.get("failure_class")
         if failure:
+            s_idx, d_lines = _ensure_indexes()
             issues.append(_finding(
                 f"P-DESIGN-{failure.upper()}-{index:03d}", "contract", "blocking", failure,
                 item.get("evidence") or f"{item.get('property')} uses {item.get('value')}",
                 value=item.get("value"), nearest=item.get("nearest"), design=design, root=root, page=page,
+                source_index=s_idx, design_lines=d_lines,
             ))
     for index, item in enumerate(mutation.get("mutations", []), 1):
         if not item.get("killed"):
+            s_idx, d_lines = _ensure_indexes()
             issues.append(_finding(
                 f"P-DESIGN-HOLLOW-TOKEN-{index:03d}", "proof", "blocking", "hollow_token",
                 f"Removing exercised {item['group']} token {item['token']} did not create a failing finding.",
                 value=item["token"], design=design, root=root, page=page,
+                source_index=s_idx, design_lines=d_lines,
             ))
     if mutation.get("dominant_failure_class") == "hollow_token" and not mutation["mutations"]:
         issues.append(_finding("P-DESIGN-NO-EXERCISED-TOKENS", "proof", "blocking", "hollow_token",
