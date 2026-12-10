@@ -118,15 +118,71 @@ def contrast_ratio(foreground: str, background: str) -> float | None:
     return (max(first, second) + 0.05) / (min(first, second) + 0.05)
 
 
+def _rgb_to_hex(value: str) -> str | None:
+    match = re.fullmatch(
+        r"rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)",
+        value.strip(),
+        re.I,
+    )
+    if not match:
+        return None
+    channels = [int(match.group(i)) for i in (1, 2, 3)]
+    if any(ch > 255 for ch in channels):
+        return None
+    return "#{:02x}{:02x}{:02x}".format(*channels)
+
+
+def _resolve_css_vars(style: str) -> dict[str, str]:
+    raw_vars: dict[str, str] = {}
+    for _, declarations in re.findall(r"([^{}]+)\{([^{}]+)\}", style, re.S):
+        for name, val in re.findall(r"(--[\w-]+)\s*:\s*([^;}\n]+)", declarations):
+            raw_vars[name.strip()] = val.strip()
+    resolved: dict[str, str] = {}
+    for name in raw_vars:
+        seen: set[str] = set()
+        current = raw_vars[name]
+        while current.startswith("var(") and current not in seen:
+            seen.add(current)
+            inner = re.match(r"var\(\s*(--[\w-]+)\s*(?:,\s*([^)]+))?\)", current)
+            if not inner:
+                break
+            ref, fallback = inner.group(1), (inner.group(2) or "").strip()
+            current = raw_vars.get(ref, fallback)
+        hex_val = _rgb_to_hex(current) or current
+        if _hex_rgb(hex_val) is not None:
+            resolved[name] = hex_val.lower()
+    return resolved
+
+
+def _extract_color_hex(declarations: str, pattern: str, css_vars: dict[str, str]) -> str | None:
+    match = re.search(pattern, declarations, re.I)
+    if not match:
+        return None
+    token = match.group(1).strip()
+    if token.lower().startswith("var("):
+        inner = re.match(r"var\(\s*(--[\w-]+)\s*(?:,\s*([^)]+))?\)", token)
+        if inner:
+            ref, fallback = inner.group(1), (inner.group(2) or "").strip()
+            token = css_vars.get(ref, fallback)
+    rgb_hex = _rgb_to_hex(token)
+    if rgb_hex is not None:
+        return rgb_hex
+    return token.lower() if _hex_rgb(token) is not None else None
+
+
 def _contrast_pairs(style: str) -> list[tuple[str, str, float]]:
+    css_vars = _resolve_css_vars(style)
+    color_val = r"(#[0-9a-f]{3,6}|rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)|var\(\s*--[\w-]+(?:\s*,[^)]+)?\))"
+    fg_pat = r"(?<![-\w])color\s*:\s*" + color_val
+    bg_pat = r"background(?:-color)?\s*:\s*" + color_val
     pairs = []
     for _, declarations in re.findall(r"([^{}]+)\{([^{}]+)\}", style, re.S):
-        foreground = re.search(r"(?<![-\w])color\s*:\s*(#[0-9a-f]{3,6})\b", declarations, re.I)
-        background = re.search(r"background(?:-color)?\s*:\s*(#[0-9a-f]{3,6})\b", declarations, re.I)
-        if foreground and background:
-            ratio = contrast_ratio(foreground.group(1), background.group(1))
+        fg = _extract_color_hex(declarations, fg_pat, css_vars)
+        bg = _extract_color_hex(declarations, bg_pat, css_vars)
+        if fg and bg:
+            ratio = contrast_ratio(fg, bg)
             if ratio is not None:
-                pairs.append((foreground.group(1).lower(), background.group(1).lower(), ratio))
+                pairs.append((fg, bg, ratio))
     return pairs
 
 
@@ -359,8 +415,17 @@ def critique_html(
     if deterministic_blockers:
         markers.append("CRITIQUE_BLOCKED_P1")
     dimensions = []
+    dimension_summary: dict[str, dict] = {}
+    penalties = 0
     for dimension in DIMENSIONS:
         selected = [item for item in rows if item["dimension"] == dimension]
+        p1 = sum(item["severity"] == "P1" for item in selected)
+        p2 = sum(item["severity"] == "P2" for item in selected)
+        p3 = sum(item["severity"] == "P3" for item in selected)
+        dim_penalty = p1 * 28 + p2 * 14 + p3 * 5
+        penalties += min(100, dim_penalty)
+        dim_score = max(0, 100 - dim_penalty)
+        dim_status = "BLOCK" if p1 or any(item["mode"] == "deterministic" and item["severity"] == "P2" for item in selected) else ("WARN" if selected else "PASS")
         dimensions.append({
             "name": dimension,
             "finding_count": len(selected),
@@ -368,6 +433,16 @@ def critique_html(
             "deterministic_findings": sum(item["mode"] == "deterministic" for item in selected),
             "heuristic_findings": sum(item["mode"] == "heuristic" for item in selected),
         })
+        dimension_summary[dimension] = {
+            "status": dim_status,
+            "score": dim_score,
+            "count": len(selected),
+            "p1": p1,
+            "p2": p2,
+            "p3": p3,
+        }
+    overall_score = max(0, round(sum(row["score"] for row in dimension_summary.values()) / len(DIMENSIONS)))
+    grade = "A" if overall_score >= 90 else "B" if overall_score >= 80 else "C" if overall_score >= 65 else "D" if overall_score >= 50 else "F"
     return {
         "schema": SCHEMA,
         "marker": "CRITIQUE_SEVEN_LENSES",
@@ -375,6 +450,9 @@ def critique_html(
         "source_sha256": _sha(html + "\0" + css),
         "passed": not deterministic_blockers,
         "strict_passed": not any(item.mode == "deterministic" and item.severity in {"P1", "P2"} for item in findings),
+        "overall_score": overall_score,
+        "grade": grade,
+        "dimension_summary": dimension_summary,
         "dimensions": dimensions,
         "severity_counts": severity_counts,
         "findings": rows,

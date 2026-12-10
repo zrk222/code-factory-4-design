@@ -27,6 +27,7 @@ class PrecisionReport:
     hook: str = ""
     hard_failures: list = field(default_factory=list)
     recommendations: list = field(default_factory=list)   # prioritized, impact-ranked
+    action_plan: list = field(default_factory=list)       # structured impact-ranked items
 
     @property
     def passed(self) -> bool:
@@ -101,16 +102,45 @@ def score_design(
 
     # ---- prioritized recommendations (ranked by conversion impact) ----
     recs = []
+    structured = []
     for b in biases:
         if b.recommendation:
             recs.append((b.weight, f"[{b.name}] {b.recommendation}"))
+            structured.append((b.weight, {
+                "priority": "P1" if b.weight >= 18 else ("P2" if b.weight >= 14 else "P3"),
+                "category": b.name,
+                "impact_points": round(b.weight),
+                "action": b.recommendation,
+                "fix_hint": b.recommendation,
+            }))
     for rec in ch.recommendations:
         recs.append((18, f"[CTA/Hook] {rec}"))
+        structured.append((18, {
+            "priority": "P1",
+            "category": "CTA/Hook",
+            "impact_points": 18,
+            "action": rec,
+            "fix_hint": rec,
+        }))
     for rec in mob.recommendations:
         recs.append((14, f"[Mobile] {rec}"))
+        structured.append((14, {
+            "priority": "P2",
+            "category": "Mobile",
+            "impact_points": 14,
+            "action": rec,
+            "fix_hint": rec,
+        }))
     if purpose is not None:
         for rec in purpose.recommendations:
             recs.append((17, f"[Purpose Fit] {rec}"))
+            structured.append((17, {
+                "priority": "P1",
+                "category": "Purpose Fit",
+                "impact_points": 17,
+                "action": rec,
+                "fix_hint": rec,
+            }))
     # law-level gaps
     law_recs = {"halo":"Strengthen the hero — bold single headline + high-res cover image (50ms halo).",
                 "trust":"Add security + social-proof cues at decision points.",
@@ -119,10 +149,23 @@ def score_design(
     for law_key, sc in law.scores.items():
         if sc < 70 and law_key in law_recs:
             recs.append((12, f"[{law_key.title()}] {law_recs[law_key]}"))
+            structured.append((12, {
+                "priority": "P2",
+                "category": law_key.title(),
+                "impact_points": 12,
+                "action": law_recs[law_key],
+                "fix_hint": law_recs[law_key],
+            }))
     # dedupe + rank by impact desc
-    seen = set(); ranked = []
-    for w, msg in sorted(recs, key=lambda x: -x[0]):
+    seen = set(); ranked = []; action_plan = []
+    for _w, msg in sorted(recs, key=lambda x: -x[0]):
         if msg not in seen:
             seen.add(msg); ranked.append(msg)
+    seen_actions = set()
+    for _w, item in sorted(structured, key=lambda x: -x[0]):
+        key = (item["category"], item["action"])
+        if key not in seen_actions:
+            seen_actions.add(key); action_plan.append(item)
     r.recommendations = ranked
+    r.action_plan = action_plan
     return r

@@ -17,6 +17,12 @@ def _print(text: str) -> None:
     print(_safe(text))
 
 
+def _score_bar(value: int | float, width: int = 10) -> str:
+    clamped = max(0.0, min(100.0, float(value)))
+    filled = round((clamped / 100.0) * width)
+    return "[" + ("#" * filled) + ("-" * (width - filled)) + "]"
+
+
 def _fmt(report, path, as_json):
     if as_json:
         return json.dumps(
@@ -40,7 +46,7 @@ def _fmt(report, path, as_json):
     }
     out = [f"\n{C['c']}Prestige audit - {path}{C['x']}"]
     verdict = f"{C['g']}PASS{C['x']}" if report.passed else f"{C['r']}NEEDS WORK{C['x']}"
-    out.append(f"Overall: {report.overall}/100   Verdict: {verdict}")
+    out.append(f"Overall: {_score_bar(report.overall)} {report.overall}/100   Verdict: {verdict}")
     out.append(f"{C['d']}" + "  ".join(f"{k}:{v}" for k, v in report.scores.items()) + C["x"])
     if report.hard_failures:
         out.append(f"\n{C['r']}HARD FAILURES (fix before shipping - function over aesthetics):{C['x']}")
@@ -52,6 +58,7 @@ def _fmt(report, path, as_json):
             if finding.level == "pass":
                 continue
             out.append(f"  {icon.get(finding.level, '-')} [{finding.law}] {finding.code}: {finding.message}")
+    out.append(f"\nNext: prestige review {path}")
     return _safe("\n".join(out))
 
 
@@ -105,6 +112,16 @@ def main(argv=None):
     score.add_argument("--purpose", default=None, help="purpose-fit lens: auto, developer, healthcare, fintech, luxury, marketplace, saas, editorial")
     score.add_argument("--json", action="store_true")
     score.add_argument("--strict", action="store_true")
+
+    review = sub.add_parser("review", help="unified deterministic design review combining laws, critique, precision score, states, and optional tokens")
+    review.add_argument("file")
+    review.add_argument("--css", default=None, help="optional separate CSS file")
+    review.add_argument("--design", default=None, help="optional DESIGN.md token contract path")
+    review.add_argument("--workflow", default="conversion", choices=["conversion", "luxury", "trust", "editorial", "product"])
+    review.add_argument("--purpose", default=None, help="purpose-fit lens: auto, developer, healthcare, fintech, luxury, marketplace, saas, editorial")
+    review.add_argument("--out", default=None, help="write a Markdown review summary to this path")
+    review.add_argument("--strict", action="store_true", help="exit nonzero unless all deterministic gates pass")
+    review.add_argument("--json", action="store_true")
 
     workflows = sub.add_parser("workflows", help="list the five design-principle workflows")
     workflows.add_argument("--json", action="store_true")
@@ -245,6 +262,9 @@ def main(argv=None):
         _print(json.dumps(payload, indent=2, sort_keys=True) if args.json else f"prestige {payload['version']}")
         return
 
+    if args.cmd == "review":
+        return _run_review(args)
+
     if args.cmd == "critique":
         from .critique import challenge_critique, critique_html, write_critique_receipt
 
@@ -271,14 +291,20 @@ def main(argv=None):
             print(json.dumps(payload, indent=2))
         else:
             verdict = "PASS" if payload["passed"] else "BLOCK"
-            _print(f"Prestige seven-lens critique: {verdict}")
+            _print(
+                f"Prestige seven-lens critique: {verdict} | "
+                f"{_score_bar(payload['overall_score'])} {payload['overall_score']}/100 (grade {payload['grade']})"
+            )
             _print("  " + "  ".join(f"{key}:{value}" for key, value in payload["severity_counts"].items()))
+            for dim, stats in payload["dimension_summary"].items():
+                _print(f"  [{stats['status']:<5}] {dim:<21} {stats['score']:>3}/100  (P1:{stats['p1']} P2:{stats['p2']} P3:{stats['p3']})")
             for finding in payload["findings"]:
                 _print(f"  {finding['severity']} [{finding['mode']}] {finding['dimension']}:{finding['code']}")
                 _print(f"    observation: {finding['observation']}")
                 _print(f"    fix: {finding['fix']}")
             if args.out:
                 _print(f"receipt: {payload['receipt_path']}")
+            _print(f"Next: prestige review {args.file}")
         if args.challenge and not payload["challenge"]["passed"]:
             raise SystemExit(1)
         if args.strict and not payload["strict_passed"]:
@@ -547,6 +573,7 @@ def main(argv=None):
                         "hook": rep.hook,
                         "hard_failures": rep.hard_failures,
                         "recommendations": rep.recommendations,
+                        "action_plan": rep.action_plan,
                     },
                     indent=2,
                 )
@@ -556,7 +583,7 @@ def main(argv=None):
             verdict = f"{C['g']}PASS{C['x']}" if rep.passed else f"{C['r']}NEEDS WORK{C['x']}"
             _print(f"\n{C['c']}Precision score - {args.file}{C['x']}")
             _print(f"{C['d']}workflow: {rep.workflow}{C['x']}")
-            _print(f"{C['b']}Conversion readiness: {rep.conversion_score}/100  (grade {rep.grade})  {verdict}{C['x']}")
+            _print(f"{C['b']}Conversion readiness: {_score_bar(rep.conversion_score)} {rep.conversion_score}/100  (grade {rep.grade})  {verdict}{C['x']}")
             _print(
                 f"{C['d']}CTA:{rep.cta_score}  Hook:{rep.hook_score}  Mobile:{rep.mobile_score}  "
                 + (f"Purpose:{rep.purpose_score}  " if rep.purpose_score is not None else "")
@@ -573,8 +600,9 @@ def main(argv=None):
                     _print(f"   {failure}")
             if rep.recommendations:
                 _print(f"\n{C['b']}Recommendations (ranked by conversion impact):{C['x']}")
-                for i, rec in enumerate(rep.recommendations[:10], 1):
-                    _print(f"  {i}. {rec}")
+                for i, item in enumerate(rep.action_plan[:10], 1):
+                    _print(f"  {i}. [{item['priority']} +{item['impact_points']}] {item['category']}: {item['action']}")
+            _print(f"\nNext: prestige review {args.file}")
         if args.strict and not rep.passed:
             sys.exit(1)
         return
@@ -632,6 +660,118 @@ def main(argv=None):
         dst = Path(args.out)
         dst.write_text(template.read_text(encoding="utf-8"), encoding="utf-8")
         _print(f"Wrote premium starter -> {dst}\nNext: edit, then `prestige audit {dst}`")
+
+
+def _grade_for(score: int) -> str:
+    return "A" if score >= 88 else "B" if score >= 75 else "C" if score >= 60 else "D" if score >= 45 else "F"
+
+
+def _review_markdown(payload: dict) -> str:
+    lines = [
+        f"# Prestige Design Review: {payload['file']}",
+        "",
+        f"- **Verdict:** {'PASS' if payload['passed'] else 'BLOCK'} (strict: {'PASS' if payload['strict_passed'] else 'BLOCK'})",
+        f"- **Review Score:** `{payload['review_score']}/100` (Grade **{payload['grade']}**)",
+        f"- **Five Laws:** `{payload['law_score']}/100` | **Conversion:** `{payload['conversion_score']}/100` | **Critique:** `{payload['critique_score']}/100` | **States:** `{payload['states_score']}/100`",
+        "",
+        "## Dimensions",
+    ]
+    for name, stats in payload["dimension_scores"].items():
+        lines.append(f"- `{name}`: {stats['status']} ({stats['score']}/100)")
+    lines.extend(["", "## Top Prioritized Fixes"])
+    for idx, fix in enumerate(payload["top_fixes"], 1):
+        lines.append(f"{idx}. **[{fix['priority']}] {fix['source']}**: {fix['fix']}")
+    lines.extend(["", f"**Next:** `{payload['next_command']}`", ""])
+    return "\n".join(lines)
+
+
+def _run_review(args) -> None:
+    from .critique import critique_html
+    from .score import score_design
+    from .states_audit import audit_states
+    from .tokens import report_tokens
+
+    target = Path(args.file)
+    html = target.read_text(encoding="utf-8")
+    css = Path(args.css).read_text(encoding="utf-8") if args.css else ""
+    design_path = Path(args.design) if args.design else (Path("DESIGN.md") if Path("DESIGN.md").is_file() else None)
+
+    laws = audit_html(html, css)
+    precision = score_design(html, css, args.workflow, args.purpose)
+    critique = critique_html(html, css, design=design_path)
+    states = audit_states(html, target.name)
+    token_report = report_tokens(html, design_path, css) if design_path is not None and design_path.is_file() else None
+
+    review_score = round((laws.overall + precision.conversion_score + critique["overall_score"] + states.score) / 4)
+    blockers = list(laws.hard_failures) + [
+        f"{f['dimension']}:{f['code']}: {f['observation']}"
+        for f in critique["findings"]
+        if f["mode"] == "deterministic" and f["severity"] == "P1"
+    ]
+    fixes: list[dict] = []
+    for f in critique["findings"]:
+        fixes.append({"priority": f["severity"], "source": f["dimension"], "fix": f["fix"]})
+    for item in precision.action_plan:
+        fixes.append({"priority": item["priority"], "source": item["category"], "fix": item["fix_hint"]})
+    for f in states.findings:
+        fixes.append({"priority": "P2" if f.level == "fail" else "P3", "source": f.rule, "fix": f.message})
+    seen: set[str] = set()
+    top_fixes = []
+    order = {"P1": 0, "P2": 1, "P3": 2}
+    for row in sorted(fixes, key=lambda x: order.get(x["priority"], 3)):
+        if row["fix"] not in seen:
+            seen.add(row["fix"])
+            top_fixes.append(row)
+        if len(top_fixes) >= 8:
+            break
+
+    passed = laws.passed and critique["passed"] and not blockers
+    strict_passed = passed and critique["strict_passed"] and states.passed and (True if token_report is None else token_report["passed"])
+    next_cmd = f"prestige critique {args.file} --strict" if not critique["strict_passed"] else (f"prestige fix {args.file}" if not states.passed else f"prestige score {args.file} --strict")
+    payload = {
+        "schema": "prestige.review.v1",
+        "file": str(args.file),
+        "review_score": review_score,
+        "grade": _grade_for(review_score),
+        "passed": passed,
+        "strict_passed": strict_passed,
+        "law_score": laws.overall,
+        "conversion_score": precision.conversion_score,
+        "critique_score": critique["overall_score"],
+        "states_score": states.score,
+        "token_report": None if token_report is None else {
+            "passed": token_report["passed"],
+            "n_passed": token_report["n_passed"],
+            "n_checked": token_report["n_checked"],
+        },
+        "dimension_scores": critique["dimension_summary"],
+        "severity_counts": critique["severity_counts"],
+        "blockers": blockers,
+        "top_fixes": top_fixes,
+        "next_command": next_cmd,
+    }
+    if args.out:
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(_review_markdown(payload), encoding="utf-8")
+    if args.json:
+        print(json.dumps(payload, indent=2))
+    else:
+        verdict = "PASS" if passed else "BLOCK"
+        _print(f"\nPrestige review - {args.file}")
+        _print(f"Overall: {_score_bar(review_score)} {review_score}/100 (grade {payload['grade']})  Verdict: {verdict}")
+        _print(f"  Laws:{laws.overall}  Conversion:{precision.conversion_score}  Critique:{critique['overall_score']}  States:{states.score}" + (f"  Tokens:{token_report['n_passed']}/{token_report['n_checked']}" if token_report else ""))
+        for dim, st in critique["dimension_summary"].items():
+            _print(f"  [{st['status']:<5}] {dim:<21} {_score_bar(st['score'], 8)} {st['score']:>3}/100")
+        if top_fixes:
+            _print("\nTop prioritized fixes:")
+            for i, item in enumerate(top_fixes, 1):
+                _print(f"  {i}. [{item['priority']}] {item['source']}: {item['fix']}")
+        if args.out:
+            _print(f"\nReport written: {args.out}")
+        _print(f"Next: {next_cmd}")
+    if (args.strict and not strict_passed) or (not args.strict and not passed and blockers):
+        sys.exit(1)
 
 
 def _run_habit(args, parser):

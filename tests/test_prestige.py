@@ -797,3 +797,23 @@ def test_fixture_benchmark_reports_measured_rates():
     assert result["counts"] == {"true_positive": 2, "true_negative": 1, "false_positive": 0, "false_negative": 0}
     assert result["true_positive_rate"] == 1.0
     assert result["false_positive_rate"] == 0.0
+
+
+def test_unified_review_and_precision_action_plan(tmp_path, capsys):
+    import json
+    from prestige_design.cli import main
+    from prestige_design.score import score_design
+
+    html = "<html><head><style>:root{--ink:#111;--bg:#fff}main{display:grid;gap:20px;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.6;max-width:60ch}button{min-height:44px}button:focus-visible{outline:3px solid #000}</style></head><body><main><h1>Ship faster</h1><button class='primary' aria-busy='false'>Start</button></main></body></html>"
+    prec = score_design(html)
+    assert isinstance(prec.action_plan, list)
+    page = tmp_path / "landing.html"
+    page.write_text(html, encoding="utf-8")
+    md_out = tmp_path / "review.md"
+    capsys.readouterr()
+    rc = main(["review", str(page), "--out", str(md_out), "--json"])
+    assert rc is None
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["schema"] == "prestige.review.v1"
+    assert isinstance(payload["review_score"], int)
+    assert md_out.is_file() and "Prestige Design Review" in md_out.read_text(encoding="utf-8")
