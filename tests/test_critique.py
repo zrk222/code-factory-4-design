@@ -139,3 +139,13 @@ def test_cli_strict_blocks_deterministic_p2(tmp_path):
     with pytest.raises(SystemExit) as error:
         main(["critique", str(page), "--strict", "--json"])
     assert error.value.code == 1
+
+
+def test_critique_resolves_css_custom_properties_and_dimension_summary():
+    html = "<main><h1>Clear promise</h1><button class='primary'>Continue</button></main>"
+    css = ":root{--fg:#777777;--bg:#888888;} main{display:grid;gap:16px;color:var(--fg);background:var(--bg);font-size:16px;line-height:1.5;max-width:60ch} button{min-height:44px} button:focus-visible{outline:2px solid #000}"
+    result = critique_html(html, css)
+    assert any(f["code"] == "COLOR_TEXT_CONTRAST" for f in result["findings"])
+    assert set(result["dimension_summary"]) == set(DIMENSIONS)
+    assert isinstance(result["overall_score"], int)
+    assert result["grade"] in {"A", "B", "C", "D", "F"}
