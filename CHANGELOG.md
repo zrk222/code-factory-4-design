@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.9.0 - Unreleased
+## 0.9.1 - 2026-12-09
+
+- Optimize `prestige_design/adoption.py` proof reports with pruned `os.walk` file discovery and a single-pass source/design index.
+
+## 0.9.0 - 2026-12-07
 
 - Add the Prestige Mobile UI Builder skill (`prestige install <agent> --skill mobile-ui-builder`): 15-step native-mobile UI harness, v2 linter gate with fixtures, and SwiftUI/React Native reference components.
 
