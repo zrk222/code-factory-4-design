@@ -797,3 +797,25 @@ def test_fixture_benchmark_reports_measured_rates():
     assert result["counts"] == {"true_positive": 2, "true_negative": 1, "false_positive": 0, "false_negative": 0}
     assert result["true_positive_rate"] == 1.0
     assert result["false_positive_rate"] == 0.0
+
+
+def test_design_counterfactual_does_not_count_unapplied_mutants_as_killed():
+    from prestige_design.challenge import challenge_html
+    # Browsers treat </STYLE> like </style>, but the hidden_surface mutation cannot inject into it.
+    payload = challenge_html(GOOD.replace("</style>", "</STYLE>"), purpose="developer", workflow="product")
+    hidden = next(item for item in payload["mutations"] if item["unit"] == "hidden_surface")
+    assert hidden["killed"] is False
+    assert "mutation did not apply" in hidden["evidence"]
+    assert payload["passed"] is False
+
+
+def test_design_counterfactual_requires_a_passing_baseline_audit_and_relative_kills():
+    from prestige_design.challenge import challenge_html
+    payload = challenge_html(BAD, purpose="developer", workflow="product")
+    assert payload["baseline"]["audit_passed"] is False
+    assert payload["passed"] is False
+    # BAD already fails audit and score, so a mutant cannot be "killed" merely by those checks failing again.
+    for item in payload["mutations"]:
+        if item["killed"]:
+            assert "newly_failed=" in item["evidence"]
+    assert payload["mutants_killed"] < payload["mutants_total"]
