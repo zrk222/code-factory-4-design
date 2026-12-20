@@ -819,3 +819,26 @@ def test_design_counterfactual_requires_a_passing_baseline_audit_and_relative_ki
         if item["killed"]:
             assert "newly_failed=" in item["evidence"]
     assert payload["mutants_killed"] < payload["mutants_total"]
+
+
+def test_challenge_receipts_are_written_atomically(tmp_path, monkeypatch, capsys):
+    import os
+    import pytest
+    from prestige_design import cli
+
+    page = tmp_path / "page.html"
+    page.write_text("<main><h1>Review orders</h1></main>", encoding="utf-8")
+    replaced = []
+    real_replace = os.replace
+    monkeypatch.setattr(os, "replace", lambda src, dst: (replaced.append(Path(dst).name), real_replace(src, dst))[1])
+    for argv, name in (
+        (["challenge", str(page)], "challenge.json"),
+        (["verify-tokens", str(page), "--design", str(tmp_path / "DESIGN.md")], "tokens.challenge.json"),
+    ):
+        out = tmp_path / "nested" / name
+        with pytest.raises(SystemExit):
+            cli.main([*argv, "--out", str(out)])
+        assert out.read_text(encoding="utf-8").endswith("}\n")
+    capsys.readouterr()
+    assert replaced == ["challenge.json", "tokens.challenge.json"]
+    assert sorted(path.name for path in (tmp_path / "nested").iterdir()) == ["challenge.json", "tokens.challenge.json"]
