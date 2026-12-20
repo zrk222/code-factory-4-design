@@ -360,9 +360,9 @@ def main(argv=None):
         from .challenge import challenge_html
         payload = challenge_html(Path(args.file).read_text(encoding="utf-8"), purpose=args.purpose, workflow=args.workflow)
         payload["feature"] = args.feature
+        from .critique import write_critique_receipt
         out = Path(args.out) if args.out else Path(".prestige") / "challenge.json"
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
+        write_critique_receipt(payload, out)
         print(json.dumps(payload | {"receipt_path": str(out)}, indent=2))
         if not payload["passed"]:
             raise SystemExit(1)
@@ -457,9 +457,9 @@ def main(argv=None):
         html = Path(args.file).read_text(encoding="utf-8")
         css = Path(args.css).read_text(encoding="utf-8") if args.css else ""
         payload = verify_tokens(html, Path(args.design), css)
+        from .critique import write_critique_receipt
         out = Path(args.out) if args.out else Path(".prestige") / "tokens.challenge.json"
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
+        write_critique_receipt(payload, out)
         print(json.dumps(payload | {"receipt_path": str(out)}, indent=2))
         if not payload["passed"]:
             raise SystemExit(1)

@@ -13,7 +13,7 @@ browser can open. With Python 3.11 or newer, run these commands and replace the
 URL with your route.
 
 ```sh
-python -m pip install "code-factory-4-design[render]==0.8.0"
+python -m pip install "code-factory-4-design[render]==0.9.1"
 python -m playwright install chromium
 prestige render-audit http://localhost:3000 --out-dir .prestige/render
 ```
